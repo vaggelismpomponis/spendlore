@@ -95,4 +95,67 @@ describe('DesktopBreadcrumb', () => {
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
         expect(screen.getByText('Όροι Χρήσης')).toBeInTheDocument();
     });
+
+    it('renders 3-level and 4-level items trails with clickable ancestors and aria-current on current page', () => {
+        useSettings.mockReturnValue({ language: 'el', t: () => null });
+        const onHome = vi.fn();
+        const onSettings = vi.fn();
+        const onGeneral = vi.fn();
+
+        const { rerender } = render(
+            <DesktopBreadcrumb
+                items={[
+                    { label: 'Αρχική', onClick: onHome },
+                    { label: 'Ρυθμίσεις', onClick: onSettings },
+                    { label: 'Γενικές Ρυθμίσεις' },
+                ]}
+            />
+        );
+
+        const nav = screen.getByRole('navigation', { name: 'Breadcrumb' });
+        expect(nav).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Αρχική' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Ρυθμίσεις' }));
+        expect(onHome).toHaveBeenCalledTimes(1);
+        expect(onSettings).toHaveBeenCalledTimes(1);
+
+        const current = screen.getByText('Γενικές Ρυθμίσεις');
+        expect(current).toHaveAttribute('aria-current', 'page');
+        expect(current.closest('button')).toBeNull();
+
+        rerender(
+            <DesktopBreadcrumb
+                items={[
+                    { label: 'Αρχική', onClick: onHome },
+                    { label: 'Ρυθμίσεις', onClick: onSettings },
+                    { label: 'Γενικές Ρυθμίσεις', onClick: onGeneral },
+                    { label: 'Πολιτική Απορρήτου' },
+                ]}
+            />
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Γενικές Ρυθμίσεις' }));
+        expect(onGeneral).toHaveBeenCalledTimes(1);
+        expect(screen.getByText('Πολιτική Απορρήτου')).toHaveAttribute('aria-current', 'page');
+    });
+
+    it('hides ancestor items when hideBack is true on items trail', () => {
+        useSettings.mockReturnValue({ language: 'el', t: () => null });
+
+        render(
+            <DesktopBreadcrumb
+                hideBack={true}
+                hideHeader={true}
+                items={[
+                    { label: 'Αρχική', onClick: vi.fn() },
+                    { label: 'Ρυθμίσεις', onClick: vi.fn() },
+                    { label: 'Όροι Χρήσης' },
+                ]}
+            />
+        );
+
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+        expect(screen.getByText('Όροι Χρήσης')).toHaveAttribute('aria-current', 'page');
+    });
 });

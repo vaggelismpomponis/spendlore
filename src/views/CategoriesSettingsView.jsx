@@ -44,7 +44,7 @@ const getStoredCategoryMeta = () => {
     }
 };
 
-const CategoriesSettingsView = ({ user, transactions = [], onBack, hideHeader = false }) => {
+const CategoriesSettingsView = ({ user, transactions = [], onBack, onNavigate, previousTab, hideHeader = false }) => {
     const {
         language,
         t: translate,
@@ -398,11 +398,29 @@ const CategoriesSettingsView = ({ user, transactions = [], onBack, hideHeader = 
             <div className="flex-1 overflow-y-auto custom-scrollbar">
                 <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-5 md:py-8 space-y-6">
 
-                    {/* Navigation Breadcrumb (Home > Categories) matching Sure screenshot */}
+                    {/* Navigation Breadcrumb (Home > Settings > [General Settings >] Categories) */}
                     <DesktopBreadcrumb
-                        onBack={onBack}
-                        parentLabel={translate('categories_breadcrumb_home') || (isEL ? 'Αρχική' : 'Home')}
-                        currentLabel={translate('categories_breadcrumb_categories') || (isEL ? 'Κατηγορίες' : 'Categories')}
+                        items={[
+                            {
+                                label: translate('categories_breadcrumb_home') || (isEL ? 'Αρχική' : 'Home'),
+                                onClick: () => (onNavigate ? onNavigate('home') : onBack?.()),
+                            },
+                            {
+                                label: translate('settings') || (isEL ? 'Ρυθμίσεις' : 'Settings'),
+                                onClick: () => (onNavigate ? onNavigate('profile') : onBack?.()),
+                            },
+                            ...(previousTab === 'general'
+                                ? [
+                                    {
+                                        label: translate('general_settings') || translate('general') || (isEL ? 'Γενικές Ρυθμίσεις' : 'General Settings'),
+                                        onClick: onBack,
+                                    },
+                                ]
+                                : []),
+                            {
+                                label: translate('categories_breadcrumb_categories') || (isEL ? 'Κατηγορίες' : 'Categories'),
+                            },
+                        ]}
                     />
 
                     {/* Page Title & Action Buttons Row */}

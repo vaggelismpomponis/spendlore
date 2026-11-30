@@ -72,7 +72,7 @@ const SelectField = ({ label, value, onChange, options, placeholder }) => {
 /* ──────────────────────────────────────────────────────────────
    Main Component
 ─────────────────────────────────────────────────────────────── */
-const RecurringView = ({ user, onBack, hideHeader }) => {
+const RecurringView = ({ user, onBack, onNavigate, previousTab, hideHeader }) => {
     const { t: translate, currency, privacyMode, language } = useSettings();
     const { showToast } = useToast();
     const [rules, setRules] = useState([]);
@@ -245,6 +245,19 @@ const RecurringView = ({ user, onBack, hideHeader }) => {
             <div className="flex-1 overflow-y-auto">
                 <div className="px-5 pt-3 pb-1">
                     <DesktopBreadcrumb
+                        items={previousTab === 'profile' ? [
+                            {
+                                label: translate('home_breadcrumb') || (language === 'el' ? 'Αρχική' : 'Home'),
+                                onClick: () => (onNavigate ? onNavigate('home') : onBack?.()),
+                            },
+                            {
+                                label: translate('settings') || (language === 'el' ? 'Ρυθμίσεις' : 'Settings'),
+                                onClick: onBack,
+                            },
+                            {
+                                label: translate('recurring_transactions') || translate('recurring') || (language === 'el' ? 'Επαναλαμβανόμενες Συναλλαγές' : 'Recurring Transactions'),
+                            },
+                        ] : undefined}
                         onBack={onBack}
                         currentLabel={translate('recurring_transactions') || translate('recurring') || (language === 'el' ? 'Επαναλαμβανόμενες Συναλλαγές' : 'Recurring Transactions')}
                     />

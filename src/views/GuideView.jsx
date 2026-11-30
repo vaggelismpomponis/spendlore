@@ -224,8 +224,19 @@ const GuideView = ({ onBack, hideHeader = false, onStartTour, onNavigate }) => {
 
                     {/* Navigation Breadcrumb matching Sure design */}
                     <DesktopBreadcrumb
-                        onBack={onBack}
-                        currentLabel={translate('user_guide') || (isEL ? 'Οδηγός Χρήσης' : 'User Guide')}
+                        items={[
+                            {
+                                label: translate('home_breadcrumb') || (language === 'el' ? 'Αρχική' : 'Home'),
+                                onClick: () => (onNavigate ? onNavigate('home') : onBack?.()),
+                            },
+                            {
+                                label: translate('settings') || (language === 'el' ? 'Ρυθμίσεις' : 'Settings'),
+                                onClick: onBack,
+                            },
+                            {
+                                label: translate('user_guide') || (language === 'el' ? 'Οδηγός Χρήσης' : 'User Guide'),
+                            },
+                        ]}
                     />
 
                     {/* ─────── Hero Hub ─────── */}

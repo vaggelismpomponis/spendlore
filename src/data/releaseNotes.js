@@ -18,6 +18,35 @@
 
 export const RELEASE_NOTES = [
     {
+        version: '1.1.68',
+        build: 80,
+        date: '2026-11-30',
+        title_el: 'Spendlore v1.1.68 - Βελτιωμένα Εισερχόμενα & Πλοήγηση Ρυθμίσεων',
+        title_en: 'Spendlore v1.1.68 - Smarter Inbox Alerts & Settings Navigation',
+        summary_el: 'Η έκδοση v1.1.68 βελτιώνει την προβολή ειδοποιήσεων προϋπολογισμού, φέρνει τα push notifications και τις ανακοινώσεις στα Εισερχόμενα (Σύστημα) και διορθώνει τα breadcrumbs στις εσωτερικές σελίδες ρυθμίσεων.',
+        summary_en: 'Version v1.1.68 refines budget alert cards, brings push notifications and announcements into the System Inbox tab, and delivers full multi-level breadcrumbs across inner Settings pages.',
+        sections: [
+            {
+                title_el: 'Βελτιωμένες Ειδοποιήσεις Προϋπολογισμού & Σύστημα',
+                title_en: 'Clearer Budget Alerts & System Inbox Sync',
+                desc_el: 'Οι ειδοποιήσεις ορίου προϋπολογισμού εμφανίζουν πλέον καθαρή μπάρα προόδου, ποσό δαπάνης προς όριο και ποσοστό χρήσης, ενώ τα push notifications συγχρονίζονται αυτόματα στην κατηγορία Σύστημα.',
+                desc_en: 'Budget threshold alerts now render with a clean progress bar, spent-vs-limit breakdown, and usage percentage, while push notifications and reminders sync directly into your System Inbox across devices.',
+                previewType: 'budget_inbox',
+                caption_el: 'Ακριβής παρακολούθηση ορίων & ιστορικό ειδοποιήσεων συστήματος',
+                caption_en: 'Clear budget tracking and synced system notification history'
+            },
+            {
+                title_el: 'Πλήρης Ιεραρχία Breadcrumbs στις Ρυθμίσεις',
+                title_en: 'Full Settings Breadcrumb Navigation',
+                desc_el: 'Όλες οι εσωτερικές οθόνες των Ρυθμίσεων εμφανίζουν πλέον την πλήρη διαδρομή πλοήγησης (π.χ. Αρχική > Ρυθμίσεις > Γενικές Ρυθμίσεις) με άμεση επιστροφή σε κάθε επίπεδο.',
+                desc_en: 'Every inner Settings view now displays its full clickable hierarchy (such as Home > Settings > General Settings) for effortless navigation across nested pages.',
+                previewType: 'settings_breadcrumbs',
+                caption_el: 'Καθαρή ιεραρχική πλοήγηση σε όλο το μενού ρυθμίσεων',
+                caption_en: 'Clean hierarchical navigation throughout Settings'
+            }
+        ]
+    },
+    {
         version: '1.1.67',
         build: 79,
         date: '2026-11-30',

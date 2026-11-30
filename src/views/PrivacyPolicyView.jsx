@@ -20,7 +20,7 @@ import { useSettings } from '../contexts/SettingsContext';
 import ViewHeader from '../components/ViewHeader';
 import DesktopBreadcrumb from '../components/DesktopBreadcrumb';
 
-const PrivacyPolicyView = ({ onBack, hideHeader = false, lang, backLabel, hideBack = false }) => {
+const PrivacyPolicyView = ({ onBack, onNavigate, hideHeader = false, lang, backLabel, hideBack = false }) => {
     const settings = useSettings?.() || {};
     const effectiveLang = lang || settings.language || 'el';
     const isEL = effectiveLang === 'el';
@@ -43,6 +43,23 @@ const PrivacyPolicyView = ({ onBack, hideHeader = false, lang, backLabel, hideBa
 
                     {/* Navigation Breadcrumb matching Sure design */}
                     <DesktopBreadcrumb
+                        items={onNavigate ? [
+                            {
+                                label: settings.t?.('home_breadcrumb') || (isEL ? 'Αρχική' : 'Home'),
+                                onClick: () => onNavigate('home'),
+                            },
+                            {
+                                label: settings.t?.('settings') || (isEL ? 'Ρυθμίσεις' : 'Settings'),
+                                onClick: () => onNavigate('profile'),
+                            },
+                            {
+                                label: settings.t?.('general_settings') || settings.t?.('general') || (isEL ? 'Γενικές Ρυθμίσεις' : 'General Settings'),
+                                onClick: effectiveBack,
+                            },
+                            {
+                                label: isEL ? 'Πολιτική Απορρήτου' : 'Privacy Policy',
+                            },
+                        ] : undefined}
                         onBack={effectiveBack}
                         backLabel={backLabel}
                         parentLabel={settings.t?.('home_breadcrumb') || (isEL ? 'Αρχική' : 'Home')}

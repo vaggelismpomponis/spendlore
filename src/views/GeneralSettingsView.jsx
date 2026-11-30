@@ -46,7 +46,7 @@ import { getAppVersionString } from '../utils/version';
 import { isNative } from '../utils/platform';
 
 
-const GeneralSettingsView = ({ user, onBack, onPrivacy, onTerms, onCategories, hideHeader = false }) => {
+const GeneralSettingsView = ({ user, onBack, onNavigate, onPrivacy, onTerms, onCategories, hideHeader = false }) => {
     const { language, updateLanguage, t: translate, customCategories, hapticsEnabled, toggleHaptics } = useSettings();
     const isEL = language === 'el';
     const { showToast } = useToast();
@@ -225,8 +225,19 @@ const GeneralSettingsView = ({ user, onBack, onPrivacy, onTerms, onCategories, h
 
                     {/* Navigation Breadcrumb matching Sure design */}
                     <DesktopBreadcrumb
-                        onBack={onBack}
-                        currentLabel={translate('general_settings') || translate('general') || (isEL ? 'Γενικές Ρυθμίσεις' : 'General Settings')}
+                        items={[
+                            {
+                                label: translate('home_breadcrumb') || (isEL ? 'Αρχική' : 'Home'),
+                                onClick: () => (onNavigate ? onNavigate('home') : onBack?.()),
+                            },
+                            {
+                                label: translate('settings') || (isEL ? 'Ρυθμίσεις' : 'Settings'),
+                                onClick: onBack,
+                            },
+                            {
+                                label: translate('general_settings') || translate('general') || (isEL ? 'Γενικές Ρυθμίσεις' : 'General Settings'),
+                            },
+                        ]}
                     />
 
                     {/* ─────── Executive Hero Hub ─────── */}

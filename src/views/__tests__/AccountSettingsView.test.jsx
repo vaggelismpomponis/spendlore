@@ -147,4 +147,20 @@ describe('AccountSettingsView', () => {
     expect(screen.getByRole('button', { name: 'Reset and preload' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Delete account' })).toBeInTheDocument();
   });
+
+  it('renders full Home > Settings > Profile Info breadcrumb trail with working navigation', () => {
+    const mockOnNavigate = vi.fn();
+    render(<AccountSettingsView user={mockUser} onBack={mockOnBack} onNavigate={mockOnNavigate} />);
+
+    const breadcrumbNav = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(breadcrumbNav).toHaveTextContent('Home');
+    expect(breadcrumbNav).toHaveTextContent('settings');
+    expect(breadcrumbNav).toHaveTextContent('Profile Info');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Home' }));
+    expect(mockOnNavigate).toHaveBeenCalledWith('home');
+
+    fireEvent.click(screen.getByRole('button', { name: 'settings' }));
+    expect(mockOnBack).toHaveBeenCalledTimes(1);
+  });
 });

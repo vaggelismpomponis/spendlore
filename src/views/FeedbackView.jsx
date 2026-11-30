@@ -27,7 +27,7 @@ const QUICK_TAGS = [
     'Performance & Sync'
 ];
 
-const FeedbackView = ({ user, onBack, hideHeader = false }) => {
+const FeedbackView = ({ user, onBack, onNavigate, hideHeader = false }) => {
     const { language, t: translate } = useSettings();
     const { showToast } = useToast();
     const [message, setMessage] = useState('');
@@ -159,11 +159,21 @@ const FeedbackView = ({ user, onBack, hideHeader = false }) => {
             <div className="flex-1 overflow-y-auto custom-scrollbar">
                 <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-5 md:py-8 space-y-6">
 
-                    {/* Navigation Breadcrumb (Home > Support) matching Sure style */}
+                    {/* Navigation Breadcrumb (Home > Settings > Support) matching Sure style */}
                     <DesktopBreadcrumb
-                        onBack={onBack}
-                        parentLabel={translate('home_breadcrumb') || (isEL ? 'Αρχική' : 'Home')}
-                        currentLabel={breadcrumbLabel}
+                        items={[
+                            {
+                                label: translate('home_breadcrumb') || (isEL ? 'Αρχική' : 'Home'),
+                                onClick: () => (onNavigate ? onNavigate('home') : onBack?.()),
+                            },
+                            {
+                                label: translate('settings') || (isEL ? 'Ρυθμίσεις' : 'Settings'),
+                                onClick: onBack,
+                            },
+                            {
+                                label: breadcrumbLabel,
+                            },
+                        ]}
                     />
 
                     {/* Desktop Headline & Description */}

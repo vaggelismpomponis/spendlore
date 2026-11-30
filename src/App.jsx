@@ -1562,7 +1562,7 @@ function MainContent() {
 
                         logger.info('Auto-added recurring transaction', 'App');
                         addNotification(
-                            rule.type === 'income' ? 'add' : 'delete',
+                            'add',
                             `${translate('auto_recurring') || 'Αυτόματη συναλλαγή'}: ${rule.title}`,
                             {
                                 amount: rule.amount,
@@ -1632,12 +1632,7 @@ function MainContent() {
                 b.category?.toLowerCase() === item.category?.toLowerCase()
             );
 
-            if (!budget || !budget.notification_threshold) continue;
-
-            const alreadyNotified =
-                budget.last_notified_month === currentMonthStr &&
-                (budget.last_notified_pct || 0) >= budget.notification_threshold;
-            if (alreadyNotified) continue;
+            if (!budget || !budget.notification_threshold || !(Number(budget.amount) > 0)) continue;
 
             let totalSpent = item.amount;
             transactions.forEach(t => {
@@ -1659,9 +1654,17 @@ function MainContent() {
 
             const percentage = (totalSpent / budget.amount) * 100;
             const pctFloor = Math.floor(percentage);
+            const isExceeded = pctFloor >= 100;
+
+            const isSameMonthNotified = budget.last_notified_month === currentMonthStr;
+            const alreadyNotified = isSameMonthNotified && (
+                isExceeded
+                    ? (budget.last_notified_pct || 0) >= 100
+                    : (budget.last_notified_pct || 0) >= budget.notification_threshold
+            );
+            if (alreadyNotified) continue;
 
             if (percentage >= budget.notification_threshold) {
-                const isExceeded = pctFloor >= 100;
                 const categoryName = getCategoryTranslation(budget.category, translate) || budget.category;
                 const notifTitle = translate(isExceeded ? 'budget_exceeded_title' : 'budget_alert_title');
 
@@ -1675,12 +1678,16 @@ function MainContent() {
 
                 showToast(notifBody, isExceeded ? 'error' : 'warning');
                 addNotification(
-                    'info',
-                    notifBody,
+                    'budget',
+                    notifTitle || (isExceeded ? 'Budget Limit Exceeded' : 'Budget Alert'),
                     {
                         category: budget.category,
-                        amount: budget.amount,
-                        percentage: pctFloor
+                        budgetLimit: Number(budget.amount),
+                        spent: Number(totalSpent.toFixed(2)),
+                        percentage: pctFloor,
+                        isExceeded,
+                        body: notifBody,
+                        currency: currency || '€'
                     }
                 );
 
@@ -2180,7 +2187,7 @@ function MainContent() {
                     className="h-full w-full"
                 >
                     {/* Public Privacy Policy and Terms of Service routes accessible to all without login */}
-                    {activeTab === 'privacy' ? (
+                    {(!user || isVerifying) && activeTab === 'privacy' ? (
                         <div className="h-dvh w-full overflow-hidden bg-gray-50 dark:bg-surface-dark">
                             <React.Suspense fallback={<div className="h-full w-full flex items-center justify-center text-sm text-gray-400">Loading...</div>}>
                                 <PrivacyPolicyView
@@ -2191,7 +2198,7 @@ function MainContent() {
                                 />
                             </React.Suspense>
                         </div>
-                    ) : activeTab === 'terms' ? (
+                    ) : (!user || isVerifying) && activeTab === 'terms' ? (
                         <div className="h-dvh w-full overflow-hidden bg-gray-50 dark:bg-surface-dark">
                             <React.Suspense fallback={<div className="h-full w-full flex items-center justify-center text-sm text-gray-400">Loading...</div>}>
                                 <TermsOfServiceView

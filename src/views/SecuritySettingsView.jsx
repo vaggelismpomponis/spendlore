@@ -35,7 +35,7 @@ const BIOMETRIC_SERVER = 'app.myfinances.lock';
 
 
 
-const SecuritySettingsView = ({ user, onBack, hideHeader = false }) => {
+const SecuritySettingsView = ({ user, onBack, onNavigate, hideHeader = false }) => {
     const { isBiometricsEnabled, toggleBiometrics, isPinEnabled, setPin, removePin, appPin,
         isPrivacyScreenEnabled, togglePrivacyScreen, t: translate, language } = useSettings();
     const isEL = language === 'el';
@@ -282,8 +282,19 @@ const SecuritySettingsView = ({ user, onBack, hideHeader = false }) => {
 
                     {/* Navigation Breadcrumb matching Sure design */}
                     <DesktopBreadcrumb
-                        onBack={onBack}
-                        currentLabel={translate('security_title') || (isEL ? 'Ασφάλεια' : 'Security')}
+                        items={[
+                            {
+                                label: translate('home_breadcrumb') || (isEL ? 'Αρχική' : 'Home'),
+                                onClick: () => (onNavigate ? onNavigate('home') : onBack?.()),
+                            },
+                            {
+                                label: translate('settings') || (isEL ? 'Ρυθμίσεις' : 'Settings'),
+                                onClick: onBack,
+                            },
+                            {
+                                label: translate('security_title') || (isEL ? 'Ασφάλεια' : 'Security'),
+                            },
+                        ]}
                     />
 
                     {/* ─────── Executive Hero Hub ─────── */}

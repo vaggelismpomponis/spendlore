@@ -29,9 +29,9 @@ const ProtectedAdvisorView = ({ transactions, goals, onBack, hideHeader }) => {
     return isPro ? <FinancialAdvisorView transactions={transactions} goals={goals} onBack={onBack} hideHeader={hideHeader} /> : null;
 };
 
-const ProtectedRecurringView = ({ user, onBack, hideHeader }) => {
+const ProtectedRecurringView = ({ user, onBack, hideHeader, onNavigate, previousTab }) => {
     const { isPro } = useSubscription();
-    return isPro ? <RecurringView user={user} onBack={onBack} hideHeader={hideHeader} /> : null;
+    return isPro ? <RecurringView user={user} onBack={onBack} hideHeader={hideHeader} onNavigate={onNavigate} previousTab={previousTab} /> : null;
 };
 
 const ProtectedStatsView = ({ transactions }) => {
@@ -100,21 +100,21 @@ export default function AppRouter(props) {
                                 onNavigate={(tab) => { if (tab === 'add') openAddModal(); else setActiveTab(tab); }}
                             />
                         )}
-                        {activeTab === 'recurring' && <ProtectedRecurringView user={user} onBack={() => setActiveTab(previousTab || 'home')} />}
-                        {activeTab === 'account' && <AccountSettingsView user={user} onBack={() => setActiveTab('profile')} hideHeader={true} />}
-                        {activeTab === 'general' && <GeneralSettingsView user={user} onBack={() => setActiveTab('profile')} onPrivacy={() => setActiveTab('privacy')} onTerms={() => setActiveTab('terms')} onCategories={() => { setPreviousTab('general'); setActiveTab('categories'); }} hideHeader={true} />}
-                        {activeTab === 'categories' && <CategoriesSettingsView user={user} transactions={transactions} onBack={() => setActiveTab(previousTab || 'profile')} hideHeader={true} />}
-                        {activeTab === 'privacy' && <PrivacyPolicyView onBack={() => setActiveTab('general')} hideHeader={true} />}
-                        {activeTab === 'terms' && <TermsOfServiceView onBack={() => setActiveTab('general')} hideHeader={true} />}
-                        {(activeTab === 'support' || activeTab === 'feedback') && <FeedbackView user={user} onBack={() => setActiveTab('profile')} hideHeader={true} />}
-                        {activeTab === 'security' && <SecuritySettingsView user={user} onBack={() => setActiveTab('profile')} hideHeader={true} />}
-                        {activeTab === 'backup' && <BackupView user={user} onBack={() => setActiveTab('profile')} hideHeader={true} />}
+                        {activeTab === 'recurring' && <ProtectedRecurringView user={user} onBack={() => setActiveTab(previousTab || 'home')} onNavigate={setActiveTab} previousTab={previousTab} />}
+                        {activeTab === 'account' && <AccountSettingsView user={user} onBack={() => setActiveTab('profile')} onNavigate={setActiveTab} hideHeader={true} />}
+                        {activeTab === 'general' && <GeneralSettingsView user={user} onBack={() => setActiveTab('profile')} onNavigate={setActiveTab} onPrivacy={() => setActiveTab('privacy')} onTerms={() => setActiveTab('terms')} onCategories={() => { setPreviousTab('general'); setActiveTab('categories'); }} hideHeader={true} />}
+                        {activeTab === 'categories' && <CategoriesSettingsView user={user} transactions={transactions} onBack={() => setActiveTab(previousTab || 'profile')} onNavigate={setActiveTab} previousTab={previousTab} hideHeader={true} />}
+                        {activeTab === 'privacy' && <PrivacyPolicyView onBack={() => setActiveTab('general')} onNavigate={setActiveTab} hideHeader={true} />}
+                        {activeTab === 'terms' && <TermsOfServiceView onBack={() => setActiveTab('general')} onNavigate={setActiveTab} hideHeader={true} />}
+                        {(activeTab === 'support' || activeTab === 'feedback') && <FeedbackView user={user} onBack={() => setActiveTab('profile')} onNavigate={setActiveTab} hideHeader={true} />}
+                        {activeTab === 'security' && <SecuritySettingsView user={user} onBack={() => setActiveTab('profile')} onNavigate={setActiveTab} hideHeader={true} />}
+                        {activeTab === 'backup' && <BackupView user={user} onBack={() => setActiveTab('profile')} onNavigate={setActiveTab} hideHeader={true} />}
                         {activeTab === 'admin' && isAdmin && <AdminView onBack={() => setActiveTab(previousTab || 'home')} hideHeader={true} />}
                         {activeTab === 'upgrade' && <UpgradePage onBack={() => setActiveTab(previousTab || 'home')} />}
                         {activeTab === 'goals' && <GoalsView user={user} onBack={() => setActiveTab('home')} />}
                         {activeTab === 'budgets' && <BudgetsView user={user} transactions={transactions} onBack={() => setActiveTab('home')} />}
                         {activeTab === 'advisor' && <ProtectedAdvisorView transactions={transactions} goals={goals} onBack={() => setActiveTab('home')} />}
-                        {activeTab === 'cooling-off' && <CoolingOffView user={user} onBack={() => setActiveTab('home')} onAddTransaction={props.onAddTransaction || (tx => props.openAddModal?.(tx))} />}
+                        {activeTab === 'cooling-off' && <CoolingOffView user={user} onBack={() => setActiveTab(previousTab === 'profile' ? 'profile' : 'home')} onNavigate={setActiveTab} previousTab={previousTab} onAddTransaction={props.onAddTransaction || (tx => props.openAddModal?.(tx))} />}
                     </React.Suspense>
                 </DesktopLayout>
             </React.Suspense>
@@ -156,47 +156,47 @@ export default function AppRouter(props) {
                         )}
                         {activeTab === 'recurring' && (
                             <div className="absolute inset-0 z-50 bg-gray-50 dark:bg-surface-dark">
-                                <ProtectedRecurringView user={user} onBack={() => setActiveTab(previousTab)} />
+                                <ProtectedRecurringView user={user} onBack={() => setActiveTab(previousTab)} onNavigate={setActiveTab} previousTab={previousTab} />
                             </div>
                         )}
                         {activeTab === 'account' && (
                             <div className="absolute inset-0 z-50 bg-gray-50 dark:bg-surface-dark">
-                                <AccountSettingsView user={user} onBack={() => setActiveTab('profile')} />
+                                <AccountSettingsView user={user} onBack={() => setActiveTab('profile')} onNavigate={setActiveTab} />
                             </div>
                         )}
                         {activeTab === 'general' && (
                             <div className="absolute inset-0 z-50 bg-gray-50 dark:bg-surface-dark">
-                                <GeneralSettingsView user={user} onBack={() => setActiveTab('profile')} onPrivacy={() => setActiveTab('privacy')} onTerms={() => setActiveTab('terms')} onCategories={() => { setPreviousTab('general'); setActiveTab('categories'); }} />
+                                <GeneralSettingsView user={user} onBack={() => setActiveTab('profile')} onNavigate={setActiveTab} onPrivacy={() => setActiveTab('privacy')} onTerms={() => setActiveTab('terms')} onCategories={() => { setPreviousTab('general'); setActiveTab('categories'); }} />
                             </div>
                         )}
                         {activeTab === 'categories' && (
                             <div className="absolute inset-0 z-50 bg-gray-50 dark:bg-surface-dark">
-                                <CategoriesSettingsView user={user} transactions={transactions} onBack={() => setActiveTab(previousTab || 'profile')} />
+                                <CategoriesSettingsView user={user} transactions={transactions} onBack={() => setActiveTab(previousTab || 'profile')} onNavigate={setActiveTab} previousTab={previousTab} />
                             </div>
                         )}
                         {activeTab === 'privacy' && (
                             <div className="absolute inset-0 z-50 bg-gray-50 dark:bg-surface-dark">
-                                <PrivacyPolicyView onBack={() => setActiveTab('general')} />
+                                <PrivacyPolicyView onBack={() => setActiveTab('general')} onNavigate={setActiveTab} />
                             </div>
                         )}
                         {activeTab === 'terms' && (
                             <div className="absolute inset-0 z-50 bg-gray-50 dark:bg-surface-dark">
-                                <TermsOfServiceView onBack={() => setActiveTab('general')} />
+                                <TermsOfServiceView onBack={() => setActiveTab('general')} onNavigate={setActiveTab} />
                             </div>
                         )}
                         {(activeTab === 'support' || activeTab === 'feedback') && (
                             <div className="absolute inset-0 z-50 bg-gray-50 dark:bg-surface-dark">
-                                <FeedbackView user={user} onBack={() => setActiveTab('profile')} />
+                                <FeedbackView user={user} onBack={() => setActiveTab('profile')} onNavigate={setActiveTab} />
                             </div>
                         )}
                         {activeTab === 'security' && (
                             <div className="absolute inset-0 z-50 bg-gray-50 dark:bg-surface-dark">
-                                <SecuritySettingsView user={user} onBack={() => setActiveTab('profile')} />
+                                <SecuritySettingsView user={user} onBack={() => setActiveTab('profile')} onNavigate={setActiveTab} />
                             </div>
                         )}
                         {activeTab === 'backup' && (
                             <div className="absolute inset-0 z-50 bg-gray-50 dark:bg-surface-dark">
-                                <BackupView user={user} onBack={() => setActiveTab('profile')} />
+                                <BackupView user={user} onBack={() => setActiveTab('profile')} onNavigate={setActiveTab} />
                             </div>
                         )}
                         {activeTab === 'admin' && isAdmin && (
@@ -226,7 +226,7 @@ export default function AppRouter(props) {
                         )}
                         {activeTab === 'cooling-off' && (
                             <div className="absolute inset-0 z-50 bg-gray-50 dark:bg-surface-dark flex flex-col">
-                                <CoolingOffView user={user} onBack={() => setActiveTab('home')} onAddTransaction={props.onAddTransaction || (tx => props.openAddModal?.(tx))} />
+                                <CoolingOffView user={user} onBack={() => setActiveTab(previousTab === 'profile' ? 'profile' : 'home')} onNavigate={setActiveTab} previousTab={previousTab} onAddTransaction={props.onAddTransaction || (tx => props.openAddModal?.(tx))} />
                             </div>
                         )}
                     </React.Suspense>

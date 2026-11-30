@@ -60,7 +60,7 @@ const RestoreModeButton = ({ active, onClick, icon: Icon, label, sublabel, color
     );
 };
 
-const BackupView = ({ user, onBack, hideHeader = false }) => {
+const BackupView = ({ user, onBack, onNavigate, hideHeader = false }) => {
     const { t: translate, customCategories, addCustomCategory, language, currency, theme } = useSettings();
     const isEL = language === 'el';
     const { showToast } = useToast();
@@ -261,8 +261,19 @@ const BackupView = ({ user, onBack, hideHeader = false }) => {
 
                     {/* Navigation Breadcrumb matching Sure design */}
                     <DesktopBreadcrumb
-                        onBack={onBack}
-                        currentLabel={translate('backup_restore') || (isEL ? 'Αντίγραφο & Επαναφορά' : 'Backup & Restore')}
+                        items={[
+                            {
+                                label: translate('home_breadcrumb') || (isEL ? 'Αρχική' : 'Home'),
+                                onClick: () => (onNavigate ? onNavigate('home') : onBack?.()),
+                            },
+                            {
+                                label: translate('settings') || (isEL ? 'Ρυθμίσεις' : 'Settings'),
+                                onClick: onBack,
+                            },
+                            {
+                                label: translate('backup_restore') || (isEL ? 'Αντίγραφο & Επαναφορά' : 'Backup & Restore'),
+                            },
+                        ]}
                     />
 
                     {/* ─────── Hero Hub ─────── */}

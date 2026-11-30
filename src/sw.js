@@ -23,14 +23,30 @@ self.addEventListener('push', (event) => {
     const tag = payload.tag || 'spendlore-push';
 
     event.waitUntil(
-        self.registration.showNotification(title, {
-            body,
-            icon: '/pwa-192x192.png',
-            badge: '/pwa-192x192.png',
-            tag,
-            renotify: true,
-            data: { url, action },
-        })
+        Promise.all([
+            self.registration.showNotification(title, {
+                body,
+                icon: '/pwa-192x192.png',
+                badge: '/pwa-192x192.png',
+                tag,
+                renotify: true,
+                data: { url, action },
+            }),
+            self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+                for (const client of windowClients) {
+                    if (client.url.startsWith(self.location.origin)) {
+                        client.postMessage({
+                            type: 'SPENDLORE_PUSH_RECEIVED',
+                            title,
+                            body,
+                            pushType: payload.type || 'push',
+                            tag,
+                            timestamp: new Date().toISOString(),
+                        });
+                    }
+                }
+            }),
+        ])
     );
 });
 

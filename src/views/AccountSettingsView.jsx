@@ -37,7 +37,7 @@ const getInitials = (first = '', last = '', fallback = 'U') => {
     return (fallback || 'U').charAt(0).toUpperCase();
 };
 
-const AccountSettingsView = ({ user, onBack, hideHeader }) => {
+const AccountSettingsView = ({ user, onBack, onNavigate, hideHeader }) => {
     const { t: translate, language } = useSettings();
     const { showToast } = useToast();
     const { isPro } = useSubscription();
@@ -350,9 +350,19 @@ const AccountSettingsView = ({ user, onBack, hideHeader }) => {
                     {/* Navigation Breadcrumb & Headline matching Sure style */}
                     <div className="pt-1 pb-2 space-y-2">
                         <DesktopBreadcrumb
-                            onBack={onBack}
-                            parentLabel={translate('home_breadcrumb') || (isEL ? 'Αρχική' : 'Home')}
-                            currentLabel={translate('profile_info') || (isEL ? 'Στοιχεία Προφίλ' : 'Profile Info')}
+                            items={[
+                                {
+                                    label: translate('home_breadcrumb') || (isEL ? 'Αρχική' : 'Home'),
+                                    onClick: () => (onNavigate ? onNavigate('home') : onBack?.()),
+                                },
+                                {
+                                    label: translate('settings') || (isEL ? 'Ρυθμίσεις' : 'Settings'),
+                                    onClick: onBack,
+                                },
+                                {
+                                    label: translate('profile_info') || (isEL ? 'Στοιχεία Προφίλ' : 'Profile Info'),
+                                },
+                            ]}
                         />
                         <h1 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight">
                             {translate('profile_info') || (isEL ? 'Στοιχεία Προφίλ' : 'Profile Info')}

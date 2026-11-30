@@ -88,6 +88,7 @@ const DesktopSidebar = ({
             openUpgradeModal(tab);
             return;
         }
+        setPreviousTab?.('home');
         setActiveTab(tab);
     };
 

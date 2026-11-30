@@ -13,7 +13,7 @@ import ConfirmationModal from '../components/ConfirmationModal';
 import DesktopBreadcrumb from '../components/DesktopBreadcrumb';
 import { hapticSaveSuccess, hapticImpactLight } from '../utils/haptics';
 
-const CoolingOffView = ({ user, onBack, onAddTransaction, hideHeader = false }) => {
+const CoolingOffView = ({ user, onBack, onNavigate, previousTab, onAddTransaction, hideHeader = false }) => {
     const { t, language } = useSettings();
     const isEL = language === 'el';
     const { showToast } = useToast();
@@ -184,6 +184,19 @@ const CoolingOffView = ({ user, onBack, onAddTransaction, hideHeader = false }) 
                 <div className="w-full mx-auto space-y-5">
                     {/* Navigation Breadcrumb matching Sure design */}
                     <DesktopBreadcrumb
+                        items={previousTab === 'profile' ? [
+                            {
+                                label: t('home_breadcrumb') || (isEL ? 'Αρχική' : 'Home'),
+                                onClick: () => (onNavigate ? onNavigate('home') : onBack?.()),
+                            },
+                            {
+                                label: t('settings') || (isEL ? 'Ρυθμίσεις' : 'Settings'),
+                                onClick: onBack,
+                            },
+                            {
+                                label: t('cooling_off_title') || (isEL ? 'Κανόνας 72 Ωρών' : '72-Hour Cooling-Off'),
+                            },
+                        ] : undefined}
                         onBack={onBack}
                         currentLabel={t('cooling_off_title') || (isEL ? 'Κανόνας 72 Ωρών' : '72-Hour Cooling-Off')}
                     />

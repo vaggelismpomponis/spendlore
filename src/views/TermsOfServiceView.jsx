@@ -15,7 +15,7 @@ import { useSettings } from '../contexts/SettingsContext';
 import ViewHeader from '../components/ViewHeader';
 import DesktopBreadcrumb from '../components/DesktopBreadcrumb';
 
-const TermsOfServiceView = ({ onBack, hideHeader = false, lang, hideBack = false, backLabel }) => {
+const TermsOfServiceView = ({ onBack, onNavigate, hideHeader = false, lang, hideBack = false, backLabel }) => {
     const settings = useSettings?.() || {};
     const effectiveLang = lang || settings.language || 'el';
     const isEL = effectiveLang === 'el';
@@ -45,6 +45,23 @@ const TermsOfServiceView = ({ onBack, hideHeader = false, lang, hideBack = false
 
                     {/* Navigation Breadcrumb matching Sure design */}
                     <DesktopBreadcrumb
+                        items={onNavigate ? [
+                            {
+                                label: settings.t?.('home_breadcrumb') || (isEL ? 'Αρχική' : 'Home'),
+                                onClick: () => onNavigate('home'),
+                            },
+                            {
+                                label: settings.t?.('settings') || (isEL ? 'Ρυθμίσεις' : 'Settings'),
+                                onClick: () => onNavigate('profile'),
+                            },
+                            {
+                                label: settings.t?.('general_settings') || settings.t?.('general') || (isEL ? 'Γενικές Ρυθμίσεις' : 'General Settings'),
+                                onClick: handleBack,
+                            },
+                            {
+                                label: isEL ? 'Όροι Χρήσης' : 'Terms of Service',
+                            },
+                        ] : undefined}
                         onBack={handleBack}
                         parentLabel={settings.t?.('home_breadcrumb') || (isEL ? 'Αρχική' : 'Home')}
                         backLabel={backLabel || (isEL ? 'Επιστροφή' : 'Back')}

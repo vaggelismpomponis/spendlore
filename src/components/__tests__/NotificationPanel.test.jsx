@@ -205,4 +205,161 @@ describe('NotificationPanel', () => {
 
     expect(mockMarkAllRead).toHaveBeenCalled();
   });
+
+  it('renders legacy Greek budget notification properly under alerts without green +income chip', () => {
+    const legacyBudgetNotif = {
+      id: 'budget-legacy',
+      type: 'info',
+      message: 'Προϋπολογισμός «Διασκέδαση»: Έχετε φτάσει στο 80% του μηνιαίου σας ορίου (120.60€ από 150.00€).',
+      read: false,
+      timestamp: '2026-11-28T21:26:00.000Z',
+      metadata: {
+        category: 'Διασκέδαση',
+        amount: 150,
+        percentage: 80,
+      },
+    };
+
+    useNotifications.mockReturnValue({
+      notifications: [legacyBudgetNotif],
+      unreadCount: 1,
+      clearAll: mockClearAll,
+      deleteNotification: mockDeleteNotification,
+      markAllRead: mockMarkAllRead,
+    });
+
+    render(<NotificationPanel isOpen={true} onClose={mockOnClose} />);
+
+    expect(screen.getByText('Budget Alert')).toBeInTheDocument();
+    expect(screen.getByText('You reached 80% of your monthly limit for "Διασκέδαση".')).toBeInTheDocument();
+    expect(screen.getByText('120,60 €')).toBeInTheDocument();
+    expect(screen.getByText(/150,00 €/)).toBeInTheDocument();
+    expect(screen.getByText('80%')).toBeInTheDocument();
+    expect(screen.queryByText('+150,00 €')).not.toBeInTheDocument();
+
+    const progress = screen.getByRole('progressbar');
+    expect(progress).toHaveAttribute('aria-valuenow', '80');
+
+    // Open channel filter dropdown -> filter by Transactions: legacy budget should NOT appear
+    fireEvent.click(screen.getByText('t_sent_as'));
+    fireEvent.click(screen.getByText('t_filter_transactions'));
+    expect(screen.getByText('t_no_notifications')).toBeInTheDocument();
+
+    // Filter by Alerts: legacy budget DOES appear
+    fireEvent.click(screen.getByText('t_filter_transactions'));
+    fireEvent.click(screen.getByText('t_filter_alerts'));
+    expect(screen.getByText('Budget Alert')).toBeInTheDocument();
+  });
+
+  it('renders structured exceeded type="budget" notification (105%) with progress bar capped at 100%', () => {
+    useSettings.mockReturnValue({
+      language: 'el',
+      t: (key) => `t_${key}`,
+    });
+
+    const exceededNotif = {
+      id: 'budget-exceeded',
+      type: 'budget',
+      message: 'Υπέρβαση Προϋπολογισμού',
+      read: false,
+      timestamp: new Date().toISOString(),
+      metadata: {
+        category: 'Διασκέδαση',
+        budgetLimit: 150,
+        spent: 157.5,
+        percentage: 105,
+        isExceeded: true,
+        currency: '€',
+      },
+    };
+
+    useNotifications.mockReturnValue({
+      notifications: [exceededNotif],
+      unreadCount: 1,
+      clearAll: mockClearAll,
+      deleteNotification: mockDeleteNotification,
+      markAllRead: mockMarkAllRead,
+    });
+
+    render(<NotificationPanel isOpen={true} onClose={mockOnClose} />);
+
+    expect(screen.getByText('Υπέρβαση Προϋπολογισμού')).toBeInTheDocument();
+    expect(screen.getByText('Υπερβήκατε το μηνιαίο όριο για «Διασκέδαση» (105%).')).toBeInTheDocument();
+    expect(screen.getByText('157,50 €')).toBeInTheDocument();
+    expect(screen.getByText('105%')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
+  });
+
+  it('uses accessible dialog portal attributes and closes on Escape', () => {
+    render(<NotificationPanel isOpen={true} onClose={mockOnClose} />);
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(document.body.style.overflow).toBe('hidden');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('displays push & broadcast notifications under System filter with localized source badges', () => {
+    useSettings.mockReturnValue({
+      language: 'el',
+      t: (key) => `t_${key}`,
+    });
+
+    const systemNotifs = [
+      {
+        id: 'push_1',
+        type: 'system',
+        message: 'Νέα Ανακοίνωση',
+        body: 'Ενεργοποιήστε τις ειδοποιήσεις για τα έξοδά σας.',
+        read: false,
+        timestamp: '2026-11-30T09:00:00.000Z',
+        metadata: {
+          source: 'push',
+          pushType: 'admin_broadcast',
+        },
+      },
+      {
+        id: 'push_2',
+        type: 'system',
+        message: 'Βραδινή υπενθύμιση',
+        body: 'Δεν έχετε καταχωρίσει έξοδα σήμερα.',
+        read: true,
+        timestamp: '2026-11-29T19:00:00.000Z',
+        metadata: {
+          source: 'push',
+          pushType: 'evening_reminder',
+        },
+      },
+    ];
+
+    useNotifications.mockReturnValue({
+      notifications: systemNotifs,
+      unreadCount: 1,
+      clearAll: mockClearAll,
+      deleteNotification: mockDeleteNotification,
+      markAllRead: mockMarkAllRead,
+    });
+
+    render(<NotificationPanel isOpen={true} onClose={mockOnClose} />);
+
+    // Filter to System
+    fireEvent.click(screen.getByText('t_sent_as'));
+    fireEvent.click(screen.getByText('t_filter_system'));
+
+    expect(screen.getByText('Νέα Ανακοίνωση')).toBeInTheDocument();
+    expect(screen.getByText('Ανακοίνωση')).toBeInTheDocument();
+    expect(screen.getByText('Δεν έχετε καταχωρίσει έξοδα σήμερα.')).toBeInTheDocument();
+    expect(screen.getAllByText('Βραδινή υπενθύμιση').length).toBeGreaterThanOrEqual(2);
+
+    // Not shown under Transactions or Alerts
+    fireEvent.click(screen.getByText('t_filter_system'));
+    fireEvent.click(screen.getByText('t_filter_transactions'));
+    expect(screen.getByText('t_no_notifications')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('t_filter_transactions'));
+    fireEvent.click(screen.getByText('t_filter_alerts'));
+    expect(screen.getByText('t_no_notifications')).toBeInTheDocument();
+  });
 });

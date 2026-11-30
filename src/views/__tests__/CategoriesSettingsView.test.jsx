@@ -150,6 +150,50 @@ describe('CategoriesSettingsView', () => {
         expect(handleBack).toHaveBeenCalledTimes(1);
     });
 
+    it('renders 3-level Home > Settings > Categories trail and 4-level trail from General Settings', () => {
+        const handleBack = vi.fn();
+        const handleNavigate = vi.fn();
+
+        const { rerender } = render(
+            <CategoriesSettingsView
+                transactions={[]}
+                onBack={handleBack}
+                onNavigate={handleNavigate}
+                previousTab="profile"
+            />
+        );
+
+        const nav = screen.getByRole('navigation', { name: 'Breadcrumb' });
+        expect(nav).toHaveTextContent('categories_breadcrumb_home');
+        expect(nav).toHaveTextContent('settings');
+        expect(nav).toHaveTextContent('categories_breadcrumb_categories');
+        expect(nav).not.toHaveTextContent('general_settings');
+
+        fireEvent.click(screen.getByRole('button', { name: 'categories_breadcrumb_home' }));
+        expect(handleNavigate).toHaveBeenCalledWith('home');
+
+        fireEvent.click(screen.getByRole('button', { name: 'settings' }));
+        expect(handleNavigate).toHaveBeenCalledWith('profile');
+
+        rerender(
+            <CategoriesSettingsView
+                transactions={[]}
+                onBack={handleBack}
+                onNavigate={handleNavigate}
+                previousTab="general"
+            />
+        );
+
+        const navFromGeneral = screen.getByRole('navigation', { name: 'Breadcrumb' });
+        expect(navFromGeneral).toHaveTextContent('categories_breadcrumb_home');
+        expect(navFromGeneral).toHaveTextContent('settings');
+        expect(navFromGeneral).toHaveTextContent('general_settings');
+        expect(navFromGeneral).toHaveTextContent('categories_breadcrumb_categories');
+
+        fireEvent.click(screen.getByRole('button', { name: 'general_settings' }));
+        expect(handleBack).toHaveBeenCalledTimes(1);
+    });
+
     it('opens New category modal and adds category', async () => {
         render(<CategoriesSettingsView transactions={[]} onBack={vi.fn()} />);
 

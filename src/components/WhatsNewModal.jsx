@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X, CheckCircle2, Activity, RefreshCw, FileText, Smartphone, ArrowUp, EyeOff, MoreVertical } from 'lucide-react';
+import { X, CheckCircle2, Activity, RefreshCw, FileText, Smartphone, ArrowUp, EyeOff, MoreVertical, Bell, ChevronRight } from 'lucide-react';
 import { useSettings } from '../contexts/SettingsContext';
 import ProBadge from './ProBadge';
 import { getLatestReleaseNote, getReleaseNoteByVersion } from '../data/releaseNotes';
@@ -9,7 +9,8 @@ const KNOWN_PREVIEWS = new Set([
     'balance_trend', 'whats_new', 'telemetry', 'pro_badge',
     'feedback_toolbar', 'scroll_reset', 'update_check',
     'categories_redesign', 'mobile_polish', 'modal_portal',
-    'privacy_blur', 'privacy_uniformity'
+    'privacy_blur', 'privacy_uniformity',
+    'budget_inbox', 'settings_breadcrumbs'
 ]);
 
 const PREVIEW_ALIASES = {
@@ -277,6 +278,68 @@ const FeaturePreview = ({ type, isEL }) => {
                         <div className="flex-1 py-2 px-3 text-center rounded-xl bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-xs font-bold shadow-xs">
                             + {isEL ? 'Προσθήκη Κανόνα' : 'Add Rule'}
                         </div>
+                    </div>
+                </div>
+            );
+
+        case 'budget_inbox':
+            return (
+                <div className="p-3 bg-white dark:bg-white/[0.04] rounded-xl border border-gray-200/70 dark:border-white/10 select-none space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-xs font-bold text-gray-900 dark:text-white truncate">
+                                {isEL ? 'Ειδοποίηση Προϋπολογισμού' : 'Budget Alert'}
+                            </span>
+                            <span className="w-4 h-4 rounded-full bg-gray-900 text-white dark:bg-white dark:text-gray-950 flex items-center justify-center shrink-0">
+                                <Bell size={9} strokeWidth={2.4} />
+                            </span>
+                        </div>
+                        <span className="text-[11px] font-medium text-gray-400 tabular-nums shrink-0">23:26</span>
+                    </div>
+                    <p className="text-[11px] text-gray-600 dark:text-gray-300 leading-snug">
+                        {isEL
+                            ? 'Έχετε φτάσει στο 80% του μηνιαίου ορίου για «Διασκέδαση».'
+                            : 'You reached 80% of your monthly limit for "Entertainment".'}
+                    </p>
+                    <div className="h-1.5 w-full rounded-full bg-gray-200/80 dark:bg-white/10 overflow-hidden">
+                        <div className="h-full rounded-full bg-amber-500" style={{ width: '80%' }} />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-gray-100 dark:border-white/5">
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 tabular-nums">
+                            120,60 € / 150,00 €
+                        </span>
+                        <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 tabular-nums">
+                            80%
+                        </span>
+                        <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-gray-50 dark:bg-white/[0.08] text-gray-600 dark:text-gray-300 border border-gray-200/70 dark:border-white/10">
+                            {isEL ? 'Διασκέδαση' : 'Entertainment'}
+                        </span>
+                    </div>
+                </div>
+            );
+
+        case 'settings_breadcrumbs':
+            return (
+                <div className="p-3 bg-white dark:bg-white/[0.04] rounded-xl border border-gray-200/70 dark:border-white/10 select-none space-y-2">
+                    <div className="flex items-center flex-wrap gap-1.5 text-xs text-gray-400 dark:text-gray-500 font-medium">
+                        <span>{isEL ? 'Αρχική' : 'Home'}</span>
+                        <ChevronRight size={12} className="shrink-0" />
+                        <span>{isEL ? 'Ρυθμίσεις' : 'Settings'}</span>
+                        <ChevronRight size={12} className="shrink-0" />
+                        <span className="text-gray-900 dark:text-white font-bold">
+                            {isEL ? 'Γενικές Ρυθμίσεις' : 'General Settings'}
+                        </span>
+                    </div>
+                    <div className="flex items-center flex-wrap gap-1.5 text-xs text-gray-400 dark:text-gray-500 font-medium pt-2 border-t border-gray-100 dark:border-white/5">
+                        <span>{isEL ? 'Αρχική' : 'Home'}</span>
+                        <ChevronRight size={12} className="shrink-0" />
+                        <span>{isEL ? 'Ρυθμίσεις' : 'Settings'}</span>
+                        <ChevronRight size={12} className="shrink-0" />
+                        <span>{isEL ? 'Γενικές Ρυθμίσεις' : 'General Settings'}</span>
+                        <ChevronRight size={12} className="shrink-0" />
+                        <span className="text-gray-900 dark:text-white font-bold">
+                            {isEL ? 'Κατηγορίες' : 'Categories'}
+                        </span>
                     </div>
                 </div>
             );

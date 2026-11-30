@@ -39,6 +39,12 @@ describe('WhatsNewModal Component', () => {
         expect(screen.getByText(latest.sections[0].title_el)).toBeInTheDocument();
         expect(screen.getByText(latest.sections[0].caption_el)).toBeInTheDocument();
 
+        // Authentic v1.1.68 previews (Budget Alert & Settings Breadcrumbs) instead of Merchant Rules toolbar
+        expect(screen.getByText('120,60 € / 150,00 €')).toBeInTheDocument();
+        expect(screen.getByText('80%')).toBeInTheDocument();
+        expect(screen.getAllByText('Γενικές Ρυθμίσεις').length).toBeGreaterThanOrEqual(2);
+        expect(screen.queryByText('+ Προσθήκη Κανόνα')).not.toBeInTheDocument();
+
         // Bottom action button
         const gotItBtn = screen.getByRole('button', { name: 'Κατάλαβα' });
         expect(gotItBtn).toBeInTheDocument();

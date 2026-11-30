@@ -49,4 +49,33 @@ describe('PrivacyPolicyView', () => {
     expect(screen.queryByText('Επιστροφή')).not.toBeInTheDocument();
     expect(screen.queryByText('Επιστροφή στις Ρυθμίσεις')).not.toBeInTheDocument();
   });
+
+  it('renders 4-level Settings breadcrumb trail when onNavigate and hideHeader={true} are passed', () => {
+    useSettings.mockReturnValue({ language: 'el' });
+    const mockOnBack = vi.fn();
+    const mockOnNavigate = vi.fn();
+
+    render(
+      <PrivacyPolicyView
+        onBack={mockOnBack}
+        onNavigate={mockOnNavigate}
+        hideHeader={true}
+      />
+    );
+
+    const nav = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(nav).toHaveTextContent('Αρχική');
+    expect(nav).toHaveTextContent('Ρυθμίσεις');
+    expect(nav).toHaveTextContent('Γενικές Ρυθμίσεις');
+    expect(nav).toHaveTextContent('Πολιτική Απορρήτου');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Αρχική' }));
+    expect(mockOnNavigate).toHaveBeenCalledWith('home');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ρυθμίσεις' }));
+    expect(mockOnNavigate).toHaveBeenCalledWith('profile');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Γενικές Ρυθμίσεις' }));
+    expect(mockOnBack).toHaveBeenCalledTimes(1);
+  });
 });

@@ -1,5 +1,19 @@
-import React from 'react';
-import { Send, AlertTriangle } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+    Send,
+    AlertTriangle,
+    RefreshCw,
+    Wallet,
+    TrendingUp,
+    CalendarCheck,
+    Smartphone,
+    Wrench,
+    Lightbulb,
+    MessageSquare,
+    RotateCcw,
+} from 'lucide-react';
+import { useSettings } from '../../contexts/SettingsContext';
+import { ADMIN_BROADCAST_TEMPLATES } from '../../data/adminBroadcastTemplates';
 
 const resolveTranslation = (translateFn, key, fallback, params) => {
     if (typeof translateFn === 'function') {
@@ -9,10 +23,21 @@ const resolveTranslation = (translateFn, key, fallback, params) => {
     return fallback !== undefined ? fallback : key;
 };
 
+const TEMPLATE_ICONS = {
+    refresh: RefreshCw,
+    wallet: Wallet,
+    trending: TrendingUp,
+    calendar: CalendarCheck,
+    smartphone: Smartphone,
+    wrench: Wrench,
+    lightbulb: Lightbulb,
+    message: MessageSquare,
+};
+
 const AdminBroadcast = ({
-    broadcastTitle,
+    broadcastTitle = '',
     setBroadcastTitle,
-    broadcastMessage,
+    broadcastMessage = '',
     setBroadcastMessage,
     broadcastMode = 'both',
     setBroadcastMode,
@@ -26,6 +51,14 @@ const AdminBroadcast = ({
     translate = (k) => k
 }) => {
     const t = (k, fb, p) => resolveTranslation(translate, k, fb, p);
+    const settings = useSettings?.() || {};
+    const uiIsGreek = settings.language
+        ? settings.language === 'el'
+        : /[\u0370-\u03FF]/.test(t('admin_broadcast_title', ''));
+
+    const [templateLang, setTemplateLang] = useState(uiIsGreek ? 'el' : 'en');
+    const [activeTemplateId, setActiveTemplateId] = useState(null);
+
     const includesPush = broadcastMode === 'push' || broadcastMode === 'both';
 
     const modes = [
@@ -33,6 +66,24 @@ const AdminBroadcast = ({
         { id: 'push', label: t('admin_mode_push', 'Push Notification') },
         { id: 'in_app', label: t('admin_mode_inapp', 'In-App Modal') },
     ];
+
+    const handleApplyTemplate = (tpl) => {
+        const title = templateLang === 'el' ? tpl.title_el : tpl.title_en;
+        const body = templateLang === 'el' ? tpl.body_el : tpl.body_en;
+
+        setBroadcastTitle?.(title);
+        setBroadcastMessage?.(body);
+        setBroadcastMode?.(tpl.mode);
+        setPushTargetAudience?.(tpl.targetAudience);
+        setPushTapAction?.(tpl.tapAction);
+        setActiveTemplateId(tpl.id);
+    };
+
+    const handleClearForm = () => {
+        setBroadcastTitle?.('');
+        setBroadcastMessage?.('');
+        setActiveTemplateId(null);
+    };
 
     return (
         <div className="space-y-5 animate-fade-in max-w-4xl mx-auto">
@@ -83,6 +134,87 @@ const AdminBroadcast = ({
                     <span className="block text-xl font-extrabold text-sky-600 dark:text-sky-400 mt-1 tabular-nums">
                         {pushStats ? pushStats.webDevices : '—'}
                     </span>
+                </div>
+            </div>
+
+            {/* Ready-Made Templates Selector */}
+            <div className="bg-white dark:bg-surface-dark2 rounded-xl border border-gray-200 dark:border-white/10 p-5 sm:p-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <span className="block text-[11px] font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">
+                            {uiIsGreek ? 'Έτοιμα Πρότυπα' : 'Quick Templates'}
+                        </span>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                            {uiIsGreek
+                                ? 'Επιλέξτε πρότυπο για αυτόματη συμπλήρωση — δεν γίνεται αποστολή'
+                                : 'Click a template to prefill the form — does not send automatically'}
+                        </p>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                        {(broadcastTitle || broadcastMessage) && (
+                            <button
+                                type="button"
+                                onClick={handleClearForm}
+                                className="px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-white/10 text-xs font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors flex items-center gap-1.5"
+                            >
+                                <RotateCcw size={13} />
+                                <span>{uiIsGreek ? 'Εκκαθάριση' : 'Clear'}</span>
+                            </button>
+                        )}
+                        <div
+                            role="group"
+                            aria-label={uiIsGreek ? 'Γλώσσα προτύπων' : 'Template language'}
+                            className="flex items-center gap-1 p-0.5 rounded-lg bg-gray-100 dark:bg-white/[0.05] border border-gray-200/70 dark:border-white/10"
+                        >
+                            {['el', 'en'].map((langOpt) => (
+                                <button
+                                    key={langOpt}
+                                    type="button"
+                                    onClick={() => setTemplateLang(langOpt)}
+                                    aria-pressed={templateLang === langOpt}
+                                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold uppercase transition-colors ${
+                                        templateLang === langOpt
+                                            ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                                    }`}
+                                >
+                                    {langOpt.toUpperCase()}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    {ADMIN_BROADCAST_TEMPLATES.map((tpl) => {
+                        const IconComp = TEMPLATE_ICONS[tpl.icon] || MessageSquare;
+                        const label = templateLang === 'el' ? tpl.label_el : tpl.label_en;
+                        const titlePreview = templateLang === 'el' ? tpl.title_el : tpl.title_en;
+                        const isSelected = activeTemplateId === tpl.id;
+
+                        return (
+                            <button
+                                key={tpl.id}
+                                type="button"
+                                onClick={() => handleApplyTemplate(tpl)}
+                                aria-pressed={isSelected}
+                                className={`rounded-xl border p-3 text-left transition-all cursor-pointer flex flex-col gap-1.5 ${
+                                    isSelected
+                                        ? 'border-gray-950 dark:border-white bg-gray-50 dark:bg-white/[0.06]'
+                                        : 'border-gray-200 dark:border-white/10 bg-gray-50/50 dark:bg-white/[0.02] hover:bg-gray-100/80 dark:hover:bg-white/[0.05] hover:border-gray-300 dark:hover:border-white/20'
+                                }`}
+                            >
+                                <div className="flex items-center gap-1.5 text-xs font-bold text-gray-900 dark:text-white">
+                                    <IconComp size={14} className="shrink-0 text-gray-500 dark:text-gray-400" />
+                                    <span className="truncate">{label}</span>
+                                </div>
+                                <p className="text-[11px] text-gray-500 dark:text-gray-400 line-clamp-2 leading-snug font-medium">
+                                    {titlePreview}
+                                </p>
+                            </button>
+                        );
+                    })}
                 </div>
             </div>
 
@@ -159,7 +291,10 @@ const AdminBroadcast = ({
                         <input
                             type="text"
                             value={broadcastTitle}
-                            onChange={e => setBroadcastTitle(e.target.value)}
+                            onChange={(e) => {
+                                setActiveTemplateId(null);
+                                setBroadcastTitle?.(e.target.value);
+                            }}
                             className="w-full py-2.5 px-3.5 bg-gray-50 dark:bg-surface-dark3 border border-gray-200 dark:border-white/10 rounded-xl text-xs font-medium text-gray-900 dark:text-white placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-950 dark:focus:ring-white transition-all"
                             placeholder={t('admin_broadcast_title_placeholder', 'e.g. Scheduled System Maintenance Notice')}
                         />
@@ -175,7 +310,10 @@ const AdminBroadcast = ({
                         </div>
                         <textarea
                             value={broadcastMessage}
-                            onChange={e => setBroadcastMessage(e.target.value)}
+                            onChange={(e) => {
+                                setActiveTemplateId(null);
+                                setBroadcastMessage?.(e.target.value);
+                            }}
                             className="w-full p-3.5 bg-gray-50 dark:bg-surface-dark3 border border-gray-200 dark:border-white/10 rounded-xl text-xs font-medium text-gray-900 dark:text-white placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-950 dark:focus:ring-white transition-all min-h-[120px] resize-none leading-relaxed"
                             placeholder={t('admin_broadcast_message_placeholder', 'Type the full broadcast message here...')}
                         />
