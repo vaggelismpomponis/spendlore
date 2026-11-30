@@ -3,6 +3,99 @@ import { isUserCancellationError } from './authErrors';
 
 const STORAGE_KEY = 'spendlore_sentry_errors';
 const MAX_LOCAL_LOGS = 150;
+const DEFAULT_PAGE_SIZE = 20;
+
+export const SENTRY_ERROR_COLUMNS = [
+    'id',
+    'event_id',
+    'message',
+    'level',
+    'context',
+    'stack',
+    'url',
+    'user_email',
+    'user_id',
+    'metadata',
+    'created_at',
+].join(', ');
+
+export function sanitizeSearchTerm(raw) {
+    return String(raw || '')
+        .trim()
+        .replace(/[,()]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+export function compareErrorsChronologically(a, b, sortOrder = 'desc') {
+    const timeA = Date.parse(a?.timestamp || a?.created_at || '') || 0;
+    const timeB = Date.parse(b?.timestamp || b?.created_at || '') || 0;
+    const diff = sortOrder === 'asc' ? timeA - timeB : timeB - timeA;
+    if (diff !== 0) return diff;
+
+    const idA = String(a?.id || '');
+    const idB = String(b?.id || '');
+    return sortOrder === 'asc' ? idA.localeCompare(idB) : idB.localeCompare(idA);
+}
+
+function normalizeCloudRow(item) {
+    return {
+        id: item.event_id || item.id,
+        dbId: item.id,
+        timestamp: item.created_at,
+        message: item.message,
+        level: (item.level || 'error').toLowerCase(),
+        context: item.context || 'General',
+        stack: item.stack,
+        url: item.url || '',
+        userEmail: item.user_email || null,
+        userId: item.user_id || null,
+        extras: item.metadata || null,
+        isCloudSynced: true,
+    };
+}
+
+function matchesLevelFilter(item, level) {
+    const lvl = (item?.level || 'error').toLowerCase();
+    if (level === 'error') return lvl === 'error' || lvl === 'fatal';
+    if (level === 'warning') return lvl === 'warning' || lvl === 'warn';
+    return true;
+}
+
+function matchesSearchFilter(item, searchTerm) {
+    if (!searchTerm) return true;
+    const needle = searchTerm.toLowerCase();
+    return (
+        (item?.message || '').toLowerCase().includes(needle) ||
+        (item?.context || '').toLowerCase().includes(needle) ||
+        (item?.url || '').toLowerCase().includes(needle) ||
+        (item?.userEmail || '').toLowerCase().includes(needle) ||
+        (item?.stack || '').toLowerCase().includes(needle)
+    );
+}
+
+function excludeCancellations(query) {
+    return query
+        .not('message', 'ilike', '%cancelled by user%')
+        .not('message', 'ilike', '%canceled by user%')
+        .not('message', 'ilike', '%popup_closed_by_user%');
+}
+
+function applyCloudFilters(query, level, search) {
+    let q = excludeCancellations(query);
+    if (level === 'error') {
+        q = q.in('level', ['error', 'fatal']);
+    } else if (level === 'warning') {
+        q = q.in('level', ['warning', 'warn']);
+    }
+    const cleanSearch = sanitizeSearchTerm(search);
+    if (cleanSearch) {
+        q = q.or(
+            `message.ilike.%${cleanSearch}%,context.ilike.%${cleanSearch}%,url.ilike.%${cleanSearch}%,user_email.ilike.%${cleanSearch}%,stack.ilike.%${cleanSearch}%`
+        );
+    }
+    return q;
+}
 
 class SentryLogger {
     constructor() {
@@ -17,8 +110,7 @@ class SentryLogger {
             if (raw) {
                 const parsed = JSON.parse(raw);
                 if (Array.isArray(parsed)) {
-                    // Filter out any user cancellations or non-actionable aborted errors
-                    this.memoryLogs = parsed.filter(item => 
+                    this.memoryLogs = parsed.filter(item =>
                         !isUserCancellationError(item) &&
                         !isUserCancellationError(item?.message) &&
                         !isUserCancellationError(item?.stack)
@@ -54,7 +146,6 @@ class SentryLogger {
         stack = null
     }) {
         try {
-            // Suppress user cancellation flows (e.g. Google Sign-In closed/backed out)
             if (
                 isUserCancellationError(error) ||
                 isUserCancellationError(message) ||
@@ -70,8 +161,8 @@ class SentryLogger {
                 : '';
 
             const errorStack = stack || (error instanceof Error ? error.stack : null) || (new Error().stack || '');
-            const finalMessage = message 
-                ? (errStr && !message.includes(errStr) ? `${message}: ${errStr}` : message) 
+            const finalMessage = message
+                ? (errStr && !message.includes(errStr) ? `${message}: ${errStr}` : message)
                 : (errStr || 'Unknown Error');
 
             if (
@@ -109,7 +200,6 @@ class SentryLogger {
                 sentryEventId: sentryEventId || null
             };
 
-            // Deduplicate if identical error arrives within 1.5 seconds
             const isDuplicate = this.memoryLogs.length > 0 &&
                 this.memoryLogs[0].message === logEntry.message &&
                 Math.abs(new Date(this.memoryLogs[0].timestamp).getTime() - new Date(logEntry.timestamp).getTime()) < 1500;
@@ -122,7 +212,6 @@ class SentryLogger {
                     window.dispatchEvent(new CustomEvent('spendlore:sentry-error-recorded', { detail: logEntry }));
                 }
 
-                // Asynchronously attempt sync to cloud table (if available)
                 this.syncToCloud(logEntry);
             }
 
@@ -136,6 +225,7 @@ class SentryLogger {
     async syncToCloud(logEntry) {
         if (!supabase) return;
         try {
+            // Let PostgreSQL DEFAULT NOW() assign created_at so skewed client clocks never corrupt ordering
             await supabase.from('sentry_errors').insert([{
                 event_id: logEntry.id,
                 message: logEntry.message,
@@ -145,16 +235,131 @@ class SentryLogger {
                 url: logEntry.url,
                 user_email: logEntry.userEmail,
                 user_id: logEntry.userId,
-                metadata: logEntry.extras,
-                created_at: logEntry.timestamp
+                metadata: logEntry.extras
             }]);
         } catch (e) {
             // Silently ignore if table doesn't exist or RLS prohibits
         }
     }
 
+    buildLocalPageResult({ page = 1, pageSize = DEFAULT_PAGE_SIZE, level = 'all', search = '', sortOrder = 'desc' } = {}) {
+        this.loadLocalLogs();
+        const safePageSize = Math.min(100, Math.max(5, Number(pageSize) || DEFAULT_PAGE_SIZE));
+        const cleanSearch = sanitizeSearchTerm(search);
+
+        const validLocal = this.memoryLogs.filter(item =>
+            item &&
+            item.id &&
+            !isUserCancellationError(item) &&
+            !isUserCancellationError(item.message) &&
+            !isUserCancellationError(item.stack)
+        );
+
+        const filtered = validLocal
+            .filter(item => matchesLevelFilter(item, level) && matchesSearchFilter(item, cleanSearch))
+            .sort((a, b) => compareErrorsChronologically(a, b, sortOrder));
+
+        const totalCount = filtered.length;
+        const totalPages = Math.max(1, Math.ceil(totalCount / safePageSize));
+        const resolvedPage = Math.min(Math.max(1, Number(page) || 1), totalPages);
+        const from = (resolvedPage - 1) * safePageSize;
+
+        return {
+            items: filtered.slice(from, from + safePageSize),
+            totalCount,
+            page: resolvedPage,
+            pageSize: safePageSize,
+            totalPages,
+            counts: {
+                total: validLocal.length,
+                errors: validLocal.filter(item => matchesLevelFilter(item, 'error')).length,
+                warnings: validLocal.filter(item => matchesLevelFilter(item, 'warning')).length,
+            },
+            source: 'local',
+        };
+    }
+
     /**
-     * Retrieve all error logs (merging cloud logs if available with local logs)
+     * Fetch a server-paginated, chronologically ordered page of Sentry errors
+     */
+    async fetchErrorsPage({ page = 1, pageSize = DEFAULT_PAGE_SIZE, level = 'all', search = '', sortOrder = 'desc' } = {}) {
+        const safePage = Math.max(1, Number(page) || 1);
+        const safePageSize = Math.min(100, Math.max(5, Number(pageSize) || DEFAULT_PAGE_SIZE));
+        const safeSortOrder = sortOrder === 'asc' ? 'asc' : 'desc';
+        const ascending = safeSortOrder === 'asc';
+
+        if (!supabase) {
+            return this.buildLocalPageResult({ page: safePage, pageSize: safePageSize, level, search, sortOrder: safeSortOrder });
+        }
+
+        try {
+            const buildPageQuery = (fromIdx, toIdx) => {
+                const base = supabase
+                    .from('sentry_errors')
+                    .select(SENTRY_ERROR_COLUMNS, { count: 'exact' });
+                return applyCloudFilters(base, level, search)
+                    .order('created_at', { ascending })
+                    .order('id', { ascending })
+                    .range(fromIdx, toIdx);
+            };
+
+            const from = (safePage - 1) * safePageSize;
+            const to = from + safePageSize - 1;
+
+            const [pageRes, totalCountRes, errorCountRes, warnCountRes] = await Promise.all([
+                buildPageQuery(from, to),
+                excludeCancellations(supabase.from('sentry_errors').select('id', { count: 'exact', head: true })),
+                excludeCancellations(supabase.from('sentry_errors').select('id', { count: 'exact', head: true }).in('level', ['error', 'fatal'])),
+                excludeCancellations(supabase.from('sentry_errors').select('id', { count: 'exact', head: true }).in('level', ['warning', 'warn'])),
+            ]);
+
+            if (pageRes.error) {
+                throw pageRes.error;
+            }
+
+            const totalCount = Number(pageRes.count ?? 0);
+            const totalPages = Math.max(1, Math.ceil(totalCount / safePageSize));
+            let resolvedPage = safePage;
+            let rawRows = Array.isArray(pageRes.data) ? pageRes.data : [];
+
+            if (totalCount > 0 && safePage > totalPages) {
+                resolvedPage = totalPages;
+                const clampedFrom = (resolvedPage - 1) * safePageSize;
+                const clampedRes = await buildPageQuery(clampedFrom, clampedFrom + safePageSize - 1);
+                if (!clampedRes.error && Array.isArray(clampedRes.data)) {
+                    rawRows = clampedRes.data;
+                }
+            }
+
+            const items = rawRows
+                .filter(item =>
+                    !isUserCancellationError(item) &&
+                    !isUserCancellationError(item.message) &&
+                    !isUserCancellationError(item.stack)
+                )
+                .map(normalizeCloudRow)
+                .sort((a, b) => compareErrorsChronologically(a, b, safeSortOrder));
+
+            return {
+                items,
+                totalCount,
+                page: resolvedPage,
+                pageSize: safePageSize,
+                totalPages,
+                counts: {
+                    total: Number(totalCountRes?.count ?? totalCount),
+                    errors: Number(errorCountRes?.count ?? 0),
+                    warnings: Number(warnCountRes?.count ?? 0),
+                },
+                source: 'cloud',
+            };
+        } catch (e) {
+            return this.buildLocalPageResult({ page: safePage, pageSize: safePageSize, level, search, sortOrder: safeSortOrder });
+        }
+    }
+
+    /**
+     * Retrieve full error logs (used for JSON export / legacy callers)
      */
     async fetchAllErrors() {
         this.loadLocalLogs();
@@ -162,58 +367,34 @@ class SentryLogger {
 
         if (supabase) {
             try {
-                const { data, error } = await supabase
-                    .from('sentry_errors')
-                    .select('*')
+                const { data, error } = await excludeCancellations(
+                    supabase
+                        .from('sentry_errors')
+                        .select(SENTRY_ERROR_COLUMNS)
+                )
                     .order('created_at', { ascending: false })
-                    .limit(100);
+                    .order('id', { ascending: false })
+                    .limit(1000);
 
                 if (!error && Array.isArray(data)) {
                     cloudErrors = data
-                        .filter(item => 
+                        .filter(item =>
                             !isUserCancellationError(item) &&
                             !isUserCancellationError(item.message) &&
                             !isUserCancellationError(item.stack)
                         )
-                        .map(item => ({
-                            id: item.event_id || item.id,
-                            timestamp: item.created_at,
-                            message: item.message,
-                            level: item.level || 'error',
-                            context: item.context || 'General',
-                            stack: item.stack,
-                            url: item.url || '',
-                            userEmail: item.user_email || null,
-                            userId: item.user_id || null,
-                            extras: item.metadata || null,
-                            isCloudSynced: true
-                        }));
-
-                    // Opportunistically delete old cancellation records from cloud table
-                    const hasCancellationInCloud = data.some(item => 
-                        isUserCancellationError(item) || 
-                        isUserCancellationError(item.message)
-                    );
-                    if (hasCancellationInCloud) {
-                        supabase
-                            .from('sentry_errors')
-                            .delete()
-                            .or('message.ilike.%cancelled by user%,message.ilike.%canceled by user%,message.ilike.%popup_closed_by_user%')
-                            .then(() => {})
-                            .catch(() => {});
-                    }
+                        .map(normalizeCloudRow);
                 }
             } catch (e) {
                 // Table doesn't exist or offline — fallback to local logs
             }
         }
 
-        // Merge deduplicated by id or event_id
         const mergedMap = new Map();
         [...cloudErrors, ...this.memoryLogs].forEach(item => {
             if (
-                item && 
-                item.id && 
+                item &&
+                item.id &&
                 !mergedMap.has(item.id) &&
                 !isUserCancellationError(item) &&
                 !isUserCancellationError(item.message) &&
@@ -223,11 +404,7 @@ class SentryLogger {
             }
         });
 
-        const sorted = Array.from(mergedMap.values()).sort(
-            (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-        );
-
-        return sorted;
+        return Array.from(mergedMap.values()).sort((a, b) => compareErrorsChronologically(a, b, 'desc'));
     }
 
     /**
@@ -255,4 +432,3 @@ class SentryLogger {
 
 export const sentryLogger = new SentryLogger();
 export default sentryLogger;
-

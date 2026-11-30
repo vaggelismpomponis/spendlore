@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
-    ArrowLeft, RefreshCw, Search, X,
-    LayoutDashboard, Users, MessageSquare, Radio,
-    Filter, ChevronLeft, ChevronRight,
-    Activity, CheckCircle2, SlidersHorizontal, ArrowRight,
+    ArrowLeft, RefreshCw, X,
+    LayoutDashboard, Users, Radio,
+    ChevronRight, CheckCircle2,
     ShieldAlert, Headphones
 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
@@ -25,32 +24,6 @@ import AdminSentryErrors from '../components/admin/AdminSentryErrors';
 import sentryLogger from '../utils/sentryLogger';
 import logger from '../utils/logger';
 import { scrollContainerToTop, resetGlobalScroll } from '../utils/scroll';
-
-/* ─── Desktop Sidebar Tab ─── */
-const SidebarTab = ({ tab, isActive, onClick }) => {
-    const Icon = tab.icon;
-    return (
-        <button
-            onClick={onClick}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left transition-all duration-150 group border ${isActive
-                    ? 'bg-gray-950 text-white dark:bg-white dark:text-gray-950 font-bold border-gray-950 dark:border-white shadow-xs'
-                    : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/[0.06] hover:text-gray-950 dark:hover:text-white font-medium border-transparent'
-                }`}
-        >
-            <Icon size={16} strokeWidth={2.2} className={`shrink-0 ${isActive ? 'text-white dark:text-gray-950' : 'text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-colors'}`} />
-            <span className="text-xs flex-1 truncate">{tab.label}</span>
-            {tab.badge !== undefined && tab.badge !== null && (
-                <span className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 tabular-nums ${isActive
-                        ? 'bg-white/20 text-white dark:bg-gray-950/10 dark:text-gray-950'
-                        : 'bg-gray-100 dark:bg-white/[0.08] text-gray-600 dark:text-gray-300 border border-gray-200/60 dark:border-white/10'
-                    }`}>
-                    {tab.badge}
-                </span>
-            )}
-            {isActive && <ChevronRight size={13} className="shrink-0 text-white/70 dark:text-gray-950/70" />}
-        </button>
-    );
-};
 
 /* ─── Main AdminView Component ─── */
 const AdminView = ({ onBack, hideHeader }) => {
@@ -87,8 +60,19 @@ const AdminView = ({ onBack, hideHeader }) => {
     const [isSendingBroadcast, setIsSendingBroadcast] = useState(false);
     const [pushStats, setPushStats] = useState(null);
 
-    // Sentry Errors State
+    // Sentry Errors State (server-paginated & chronologically sorted)
     const [sentryErrors, setSentryErrors] = useState([]);
+    const [sentryQuery, setSentryQuery] = useState({ page: 1, pageSize: 20, level: 'all', search: '', sortOrder: 'desc' });
+    const [sentryPagination, setSentryPagination] = useState({
+        page: 1,
+        pageSize: 20,
+        totalCount: 0,
+        totalPages: 1,
+        counts: { total: 0, errors: 0, warnings: 0 }
+    });
+    const [sentryLoading, setSentryLoading] = useState(false);
+    const sentryRequestIdRef = useRef(0);
+    const hasInitializedSentryQueryRef = useRef(false);
 
     // Subscription Management State
     const [showSubModal, setShowSubModal] = useState(false);
@@ -121,6 +105,32 @@ const AdminView = ({ onBack, hideHeader }) => {
 
     const { showToast } = useToast();
     const { t: translate } = useSettings();
+
+    const fetchSentryErrorsPage = useCallback(async (queryParams) => {
+        const reqId = ++sentryRequestIdRef.current;
+        setSentryLoading(true);
+        try {
+            const res = await sentryLogger.fetchErrorsPage(queryParams);
+            if (reqId !== sentryRequestIdRef.current) return;
+            setSentryErrors(res.items || []);
+            setSentryPagination({
+                page: res.page || 1,
+                pageSize: res.pageSize || 20,
+                totalCount: res.totalCount || 0,
+                totalPages: res.totalPages || 1,
+                counts: res.counts || { total: res.totalCount || 0, errors: 0, warnings: 0 }
+            });
+            if (res.page && res.page !== queryParams.page) {
+                setSentryQuery(prev => ({ ...prev, page: res.page }));
+            }
+        } catch (err) {
+            console.warn('Failed to fetch paginated sentry errors:', err);
+        } finally {
+            if (reqId === sentryRequestIdRef.current) {
+                setSentryLoading(false);
+            }
+        }
+    }, []);
 
     /* ─── Data Fetching ─── */
     const fetchAllData = async () => {
@@ -156,9 +166,8 @@ const AdminView = ({ onBack, hideHeader }) => {
             setUpdates(upData || []);
             setSessions(sessData || []);
 
-            // Fetch Sentry error logs
-            const errs = await sentryLogger.fetchAllErrors();
-            setSentryErrors(errs || []);
+            // Fetch paginated Sentry error logs
+            await fetchSentryErrorsPage(sentryQuery);
 
             const allUserIds = new Set([
                 ...(profData || []).map(p => p.id),
@@ -619,15 +628,52 @@ const AdminView = ({ onBack, hideHeader }) => {
         }
     };
 
+    useEffect(() => {
+        if (!hasInitializedSentryQueryRef.current) {
+            hasInitializedSentryQueryRef.current = true;
+            return;
+        }
+        fetchSentryErrorsPage(sentryQuery);
+    }, [sentryQuery, fetchSentryErrorsPage]);
+
     // Real-time Sentry error listener
     useEffect(() => {
         const handleRecorded = (e) => {
-            if (e.detail) {
-                setSentryErrors(prev => [e.detail, ...prev.filter(item => item.id !== e.detail.id)]);
+            const detail = e.detail;
+            if (!detail) return;
+            const lvl = (detail.level || 'error').toLowerCase();
+            const isWarn = lvl === 'warning' || lvl === 'warn';
+
+            setSentryPagination(prev => ({
+                ...prev,
+                totalCount: prev.totalCount + 1,
+                counts: {
+                    total: (prev.counts?.total ?? 0) + 1,
+                    errors: (prev.counts?.errors ?? 0) + (isWarn ? 0 : 1),
+                    warnings: (prev.counts?.warnings ?? 0) + (isWarn ? 1 : 0)
+                }
+            }));
+
+            if (sentryQuery.page === 1 && sentryQuery.sortOrder === 'desc' && !sentryQuery.search) {
+                const matchesLevel =
+                    sentryQuery.level === 'all' ||
+                    (sentryQuery.level === 'error' ? !isWarn : isWarn);
+                if (matchesLevel) {
+                    setSentryErrors(prev =>
+                        [detail, ...prev.filter(item => item.id !== detail.id)].slice(0, sentryQuery.pageSize)
+                    );
+                }
             }
         };
         const handleCleared = () => {
             setSentryErrors([]);
+            setSentryPagination({
+                page: 1,
+                pageSize: sentryQuery.pageSize,
+                totalCount: 0,
+                totalPages: 1,
+                counts: { total: 0, errors: 0, warnings: 0 }
+            });
         };
 
         window.addEventListener('spendlore:sentry-error-recorded', handleRecorded);
@@ -637,13 +683,25 @@ const AdminView = ({ onBack, hideHeader }) => {
             window.removeEventListener('spendlore:sentry-error-recorded', handleRecorded);
             window.removeEventListener('spendlore:sentry-error-cleared', handleCleared);
         };
-    }, []);
+    }, [sentryQuery.page, sentryQuery.pageSize, sentryQuery.sortOrder, sentryQuery.level, sentryQuery.search]);
 
     const handleClearSentryErrors = async () => {
         await sentryLogger.clearErrors();
         setSentryErrors([]);
+        setSentryPagination({
+            page: 1,
+            pageSize: sentryQuery.pageSize,
+            totalCount: 0,
+            totalPages: 1,
+            counts: { total: 0, errors: 0, warnings: 0 }
+        });
+        setSentryQuery(prev => ({ ...prev, page: 1 }));
         showToast('All Sentry error logs cleared', 'success');
     };
+
+    const handleSentryQueryChange = useCallback((patch) => {
+        setSentryQuery(prev => ({ ...prev, ...patch }));
+    }, []);
 
     const handleTestSentryError = () => {
         logger.error(
@@ -667,19 +725,19 @@ const AdminView = ({ onBack, hideHeader }) => {
     const tabs = [
         { id: 'overview', icon: LayoutDashboard, label: translate('admin_tab_overview') || 'Overview', badge: null },
         { id: 'users', icon: Users, label: translate('admin_tab_users') || 'Users', badge: profiles.length || null },
-        { id: 'feedback', icon: Headphones, label: translate('admin_tab_feedback') || 'Support & Tickets', badge: openTicketsCount > 0 ? `${openTicketsCount} ${translate('admin_open') || 'open'}` : null },
+        { id: 'feedback', icon: Headphones, label: translate('admin_tab_feedback') || 'Support & Tickets', badge: openTicketsCount > 0 ? openTicketsCount : null },
         { id: 'updates', icon: RefreshCw, label: translate('admin_tab_updates') || 'Updates', badge: updates.length || null },
-        { id: 'broadcast', icon: Radio, label: translate('admin_tab_broadcast') || 'Broadcast', badge: 'Live' },
-        { id: 'sentry', icon: ShieldAlert, label: translate('admin_tab_sentry') || 'Sentry Errors', badge: sentryErrors.length || null },
+        { id: 'broadcast', icon: Radio, label: translate('admin_tab_broadcast') || 'Broadcast', badge: null },
+        { id: 'sentry', icon: ShieldAlert, label: translate('admin_tab_sentry') || 'Sentry Errors', badge: sentryPagination.counts?.total || sentryErrors.length || null },
     ];
 
     /* ─── Content Renderer ─── */
     const renderContent = () => {
         if (loading) {
             return (
-                <div className="flex flex-col items-center justify-center py-20 px-4 sm:px-6 text-center bg-white dark:bg-surface-dark2 rounded-2xl border border-gray-200 dark:border-white/10 shadow-xs">
-                    <RefreshCw size={24} className="animate-spin text-violet-600 dark:text-violet-400 mb-3" />
-                    <p className="text-sm font-extrabold text-gray-900 dark:text-white mb-1">
+                <div className="flex flex-col items-center justify-center py-20 px-4 sm:px-6 text-center bg-white dark:bg-surface-dark2 rounded-xl border border-gray-200 dark:border-white/10">
+                    <RefreshCw size={22} className="animate-spin text-gray-900 dark:text-white mb-3" />
+                    <p className="text-sm font-bold text-gray-900 dark:text-white mb-1">
                         {translate('admin_loading') || 'Loading telemetry data...'}
                     </p>
                     <p className="text-xs text-gray-400 font-medium max-w-md">
@@ -699,6 +757,7 @@ const AdminView = ({ onBack, hideHeader }) => {
                         sessions={sessions}
                         feedback={feedback}
                         sentryErrors={sentryErrors}
+                        sentryTotalCount={sentryPagination.counts?.total ?? sentryErrors.length}
                         updates={updates}
                         openTicketsCount={openTicketsCount}
                         onNavigateUsers={() => setActiveSection('users')}
@@ -791,13 +850,15 @@ const AdminView = ({ onBack, hideHeader }) => {
                 return (
                     <AdminSentryErrors
                         errors={sentryErrors}
+                        pagination={sentryPagination}
+                        query={sentryQuery}
+                        onQueryChange={handleSentryQueryChange}
                         onClear={handleClearSentryErrors}
-                        onRefresh={async () => {
-                            const errs = await sentryLogger.fetchAllErrors();
-                            setSentryErrors(errs || []);
-                        }}
+                        onRefresh={() => fetchSentryErrorsPage(sentryQuery)}
+                        onExportAll={() => sentryLogger.fetchAllErrors()}
                         onTriggerTest={handleTestSentryError}
                         loading={loading}
+                        pageLoading={sentryLoading}
                         translate={translate}
                     />
                 );
@@ -810,39 +871,74 @@ const AdminView = ({ onBack, hideHeader }) => {
     return (
         <div className="h-full bg-gray-50 dark:bg-surface-dark flex flex-col animate-fade-in transition-colors duration-300 overflow-hidden">
 
-            {/* ─────── Desktop Control & Breadcrumb Header ─────── */}
+            {/* ─────── Unified Sticky Operations Header + Underline Tabs ─────── */}
             {hideHeader ? (
-                <div className="shrink-0 bg-white dark:bg-surface-dark2 border-b border-gray-100 dark:border-white/[0.06] px-6 py-3.5 flex items-center justify-between gap-4 z-20">
-                    <div className="flex items-center gap-3">
-                        <button
-                            onClick={onBack}
-                            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gray-100 dark:bg-white/[0.06] hover:bg-gray-200 dark:hover:bg-white/[0.1] text-xs font-bold text-gray-700 dark:text-gray-200 active:scale-95 transition-all shadow-sm"
-                        >
-                            <ArrowLeft size={14} strokeWidth={2.5} />
-                            <span>{translate('admin_back_to_app') || 'Back to App'}</span>
-                        </button>
-                        <div className="h-4 w-px bg-gray-200 dark:bg-white/10 hidden sm:block" />
-                        <div className="hidden sm:flex items-center gap-2 text-xs font-semibold text-gray-500 dark:text-gray-400">
-                            <span>{translate('admin_console') || 'Admin Console'}</span>
-                            <span className="text-gray-300 dark:text-white/20">/</span>
-                            <span className="font-extrabold text-gray-900 dark:text-white capitalize">
-                                {tabs.find(t => t.id === activeSection)?.label}
-                            </span>
+                <header className="shrink-0 bg-white dark:bg-surface-dark2 border-b border-gray-200 dark:border-white/10 z-20">
+                    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 pb-2.5 flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <button
+                                type="button"
+                                onClick={onBack}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-white/[0.06] hover:bg-gray-200 dark:hover:bg-white/10 text-xs font-semibold text-gray-700 dark:text-gray-200 active:scale-95 transition-all"
+                            >
+                                <ArrowLeft size={14} strokeWidth={2.2} />
+                                <span>{translate('admin_back_to_app') || 'Back to App'}</span>
+                            </button>
+                            <div className="h-4 w-px bg-gray-200 dark:bg-white/10 hidden sm:block" />
+                            <div className="flex items-center gap-2 min-w-0">
+                                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title={translate('admin_system_operational') || 'System Operational'} />
+                                <span className="text-sm font-extrabold text-gray-950 dark:text-white tracking-tight truncate">
+                                    {translate('admin_console') || 'Admin Console'}
+                                </span>
+                                <span className="hidden md:inline text-xs text-gray-400 dark:text-gray-500 font-medium">
+                                    &bull; {new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}
+                                </span>
+                            </div>
                         </div>
-                    </div>
 
-                    <div className="flex items-center gap-3">
                         <button
+                            type="button"
                             onClick={fetchAllData}
                             disabled={loading}
-                            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-white/10 dark:hover:bg-white/15 border border-gray-200/80 dark:border-white/10 text-xs font-bold text-gray-800 dark:text-gray-200 active:scale-95 transition-all"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-surface-dark3 hover:bg-gray-50 dark:hover:bg-white/10 border border-gray-200 dark:border-white/10 text-xs font-semibold text-gray-800 dark:text-gray-200 active:scale-95 transition-all disabled:opacity-50"
                             title={translate('admin_refresh') || 'Refresh Data'}
                         >
                             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
                             <span>{loading ? (translate('admin_refreshing') || 'Refreshing...') : (translate('admin_refresh') || 'Refresh')}</span>
                         </button>
                     </div>
-                </div>
+
+                    <nav aria-label="Admin sections" className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-gray-100 dark:border-white/[0.06]">
+                        {tabs.map(tab => {
+                            const Icon = tab.icon;
+                            const isActive = activeSection === tab.id;
+                            return (
+                                <button
+                                    key={tab.id}
+                                    type="button"
+                                    onClick={() => { setActiveSection(tab.id); if (tab.id !== 'users') setSelectedProfile(null); }}
+                                    className={`inline-flex items-center gap-2 px-3 py-2.5 text-xs border-b-2 transition-colors whitespace-nowrap -mb-px ${
+                                        isActive
+                                            ? 'border-gray-950 dark:border-white text-gray-950 dark:text-white font-bold'
+                                            : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white font-medium'
+                                    }`}
+                                >
+                                    <Icon size={14} strokeWidth={2.1} />
+                                    <span>{tab.label}</span>
+                                    {tab.badge !== undefined && tab.badge !== null && (
+                                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
+                                            isActive
+                                                ? 'bg-gray-950 text-white dark:bg-white dark:text-gray-950'
+                                                : 'bg-gray-100 dark:bg-white/[0.08] text-gray-600 dark:text-gray-300'
+                                        }`}>
+                                            {tab.badge}
+                                        </span>
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </nav>
+                </header>
             ) : (
                 /* ─────── Mobile Sticky Header ─────── */
                 <ViewHeader
@@ -854,17 +950,15 @@ const AdminView = ({ onBack, hideHeader }) => {
                         <button
                             type="button"
                             onClick={fetchAllData}
-                            className="w-8 h-8 rounded-xl bg-gray-100 dark:bg-white/10 hover:bg-gray-200 dark:hover:bg-white/15 text-gray-700 dark:text-gray-200 flex items-center justify-center border border-gray-200/60 dark:border-white/10 active:scale-95 transition-all"
+                            className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 hover:bg-gray-200 dark:hover:bg-white/15 text-gray-700 dark:text-gray-200 flex items-center justify-center border border-gray-200/60 dark:border-white/10 active:scale-95 transition-all"
                             aria-label="Refresh Data"
                         >
                             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
                         </button>
                     }
                 >
-
-                    {/* Mobile tabs row */}
                     <div className="relative">
-                        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 pr-6">
+                        <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 pr-6">
                             {tabs.map(tab => {
                                 const Icon = tab.icon;
                                 const isActive = activeSection === tab.id;
@@ -872,13 +966,16 @@ const AdminView = ({ onBack, hideHeader }) => {
                                     <button
                                         key={tab.id}
                                         onClick={() => { setActiveSection(tab.id); if (tab.id !== 'users') setSelectedProfile(null); }}
-                                        className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap
-                                            ${isActive ? 'bg-gray-950 text-white font-bold shadow-xs dark:bg-white dark:text-gray-950' : 'bg-gray-200/60 dark:bg-white/[0.05] text-gray-600 dark:text-gray-400'}`}
+                                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-all whitespace-nowrap ${
+                                            isActive
+                                                ? 'bg-gray-950 text-white font-bold dark:bg-white dark:text-gray-950'
+                                                : 'bg-gray-200/60 dark:bg-white/[0.05] text-gray-600 dark:text-gray-400 font-medium'
+                                        }`}
                                     >
                                         <Icon size={13} />
                                         <span>{tab.label}</span>
-                                        {tab.badge && (
-                                            <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-black ${isActive ? 'bg-white/20 text-white dark:bg-black/20 dark:text-gray-900' : 'bg-gray-100 dark:bg-white/10 text-gray-500'}`}>
+                                        {tab.badge !== undefined && tab.badge !== null && (
+                                            <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold tabular-nums ${isActive ? 'bg-white/20 text-white dark:bg-black/15 dark:text-gray-900' : 'bg-gray-100 dark:bg-white/10 text-gray-500'}`}>
                                                 {tab.badge}
                                             </span>
                                         )}
@@ -890,76 +987,28 @@ const AdminView = ({ onBack, hideHeader }) => {
                 </ViewHeader>
             )}
 
-            {/* ─────── Desktop Layout: Sidebar + Content ─────── */}
-            <div className="flex-1 flex overflow-hidden">
-
-                {/* Desktop Left Sidebar (hidden on mobile) */}
-                <aside className="hidden lg:flex flex-col w-64 shrink-0 bg-white dark:bg-surface-dark2 border-r border-gray-200 dark:border-white/10 p-4 gap-2 overflow-y-auto">
-                    <div className="px-3 pt-2 pb-1 flex items-center justify-between">
-                        <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 flex items-center gap-1.5">
-                            <SlidersHorizontal size={12} />
-                            <span>{translate('admin_operations_hub') || 'Operations Hub'}</span>
-                        </p>
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title={translate('admin_system_operational') || 'System Operational'} />
-                    </div>
-
-                    <div className="space-y-1">
-                        {tabs.map(tab => (
-                            <SidebarTab
-                                key={tab.id}
-                                tab={tab}
-                                isActive={activeSection === tab.id}
-                                onClick={() => { setActiveSection(tab.id); if (tab.id !== 'users') setSelectedProfile(null); }}
-                            />
-                        ))}
-                    </div>
-
-                    {/* Sync action at bottom of sidebar */}
-                    <div className="mt-auto pt-4 border-t border-gray-100 dark:border-white/[0.05]">
-                        <button
-                            onClick={fetchAllData}
-                            disabled={loading}
-                            className="w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-2xl bg-gray-100/80 dark:bg-white/[0.05] hover:bg-gray-200 dark:hover:bg-white/[0.1] text-gray-700 dark:text-white/80 active:scale-[0.98] transition-all text-xs font-bold border border-gray-200/50 dark:border-white/5"
-                        >
-                            <RefreshCw size={14} className={loading ? 'animate-spin text-violet-600' : 'text-gray-400'} />
-                            <span>{loading ? (translate('admin_syncing_engine') || 'Syncing Engine...') : (translate('admin_sync_telemetry') || 'Sync Telemetry')}</span>
-                        </button>
-                    </div>
-                </aside>
-
-                {/* ─────── Main Content Scrollable Area ─────── */}
-                <main ref={mainScrollRef} data-scroll-container="main" className="flex-1 overflow-y-auto custom-scrollbar">
-                    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1680px] mx-auto pb-16">
-
-                        {/* Section Header */}
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <h2 className="text-xl font-black text-gray-900 dark:text-white tracking-tight capitalize">
-                                    {tabs.find(t => t.id === activeSection)?.label}
-                                </h2>
-                                {activeSection === 'users' && selectedProfile ? (
-                                    <p className="text-xs text-gray-400 mt-0.5 flex items-center gap-1">
-                                        <button onClick={() => setSelectedProfile(null)} className="text-violet-600 dark:text-violet-400 hover:underline font-bold">
-                                            {translate('admin_users_list') || 'Users List'}
-                                        </button>
-                                        <span>/</span>
-                                        <span className="font-semibold text-gray-700 dark:text-gray-300">
-                                            {selectedProfile.display_name || selectedProfile.email?.split('@')[0]}
-                                        </span>
-                                    </p>
-                                ) : (
-                                    <p className="text-xs text-gray-400 mt-0.5 font-medium">
-                                        {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-                                    </p>
-                                )}
-                            </div>
+            {/* ─────── Main Content Scrollable Area ─────── */}
+            <main ref={mainScrollRef} data-scroll-container="main" className="flex-1 overflow-y-auto custom-scrollbar">
+                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-16 space-y-6">
+                    {activeSection === 'users' && selectedProfile && (
+                        <div className="flex items-center gap-1.5 text-xs text-gray-400">
+                            <button
+                                type="button"
+                                onClick={() => setSelectedProfile(null)}
+                                className="text-gray-900 dark:text-white hover:underline font-bold"
+                            >
+                                {translate('admin_users_list') || 'Users List'}
+                            </button>
+                            <span>/</span>
+                            <span className="font-semibold text-gray-600 dark:text-gray-300">
+                                {selectedProfile.display_name || selectedProfile.email?.split('@')[0]}
+                            </span>
                         </div>
+                    )}
 
-                        {/* Section Content */}
-                        {renderContent()}
-                    </div>
-                </main>
-            </div>
+                    {renderContent()}
+                </div>
+            </main>
 
             {/* ─────── Modals ─────── */}
 

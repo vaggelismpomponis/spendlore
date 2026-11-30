@@ -95,39 +95,32 @@ const AdminFeedback = ({
 
     return (
         <div className="space-y-5 animate-fade-in">
-            {/* ─────── Executive Header ─────── */}
-            <div className="bg-white dark:bg-surface-dark2 rounded-2xl border border-gray-200 dark:border-white/10 p-5 sm:p-6 shadow-xs space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100 dark:border-white/[0.06]">
-                    <div className="flex items-center gap-3">
-                        <Headphones size={22} className="text-gray-900 dark:text-white shrink-0" strokeWidth={2} />
-                        <div>
-                            <h3 className="text-base font-extrabold text-gray-900 dark:text-white leading-tight">
-                                {translate('admin_support_hub_title') || 'Support Desk & User Feedback'}
-                            </h3>
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                                {translate('admin_support_hub_subtitle') || 'Customer support tickets, bug reports, and incoming inquiries'}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-2.5 shrink-0">
-                        {localTickets.length > 0 && (
-                            <button
-                                type="button"
-                                onClick={handleExport}
-                                className="px-3.5 py-2 rounded-xl bg-gray-100 dark:bg-white/[0.06] hover:bg-gray-200 dark:hover:bg-white/[0.1] text-gray-700 dark:text-gray-200 font-bold text-xs flex items-center gap-2 active:scale-95 transition-all"
-                                title="Export tickets JSON"
-                            >
-                                <Download size={14} />
-                                <span>{translate('admin_export_json') || 'Export JSON'}</span>
-                            </button>
-                        )}
-                    </div>
+            {/* ─────── Compact Executive Header ─────── */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                    <h3 className="text-xl sm:text-2xl font-extrabold text-gray-950 dark:text-white tracking-tight">
+                        {translate('admin_support_hub_title') || 'Support Desk & User Feedback'}
+                    </h3>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                        {translate('admin_support_hub_subtitle') || 'Customer support tickets, bug reports, and incoming inquiries'}
+                    </p>
                 </div>
 
-                {/* KPI Metrics */}
-                <AdminTicketStats tickets={localTickets} translate={translate} />
+                {localTickets.length > 0 && (
+                    <button
+                        type="button"
+                        onClick={handleExport}
+                        className="px-3.5 py-2 rounded-lg bg-white dark:bg-surface-dark2 hover:bg-gray-50 dark:hover:bg-white/10 border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-200 font-semibold text-xs inline-flex items-center gap-2 active:scale-95 transition-all w-fit shrink-0"
+                        title="Export tickets JSON"
+                    >
+                        <Download size={14} />
+                        <span>{translate('admin_export_json') || 'Export JSON'}</span>
+                    </button>
+                )}
             </div>
+
+            {/* KPI Metrics */}
+            <AdminTicketStats tickets={localTickets} translate={translate} />
 
             {/* ─────── Search & Action Controls Toolbar ─────── */}
             <div className="bg-white dark:bg-surface-dark2 p-4 rounded-2xl border border-gray-200 dark:border-white/10 shadow-xs flex flex-col xl:flex-row gap-3 items-stretch xl:items-center justify-between">

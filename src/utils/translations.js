@@ -596,6 +596,15 @@ export const translations = {
         admin_no_errors_found: 'Δεν βρέθηκαν σφάλματα που να ταιριάζουν',
         admin_no_errors_desc: 'Όλα τα συστήματα λειτουργούν κανονικά. Τα σφάλματα που αναφέρονται από χρήστες ή προγράμματα οδήγησης χρόνου εκτέλεσης θα εμφανίζονται εδώ σε πραγματικό χρόνο.',
         admin_copy_stack: 'Αντιγραφή Stack',
+        admin_sort_newest: 'Νεότερα πρώτα',
+        admin_sort_oldest: 'Παλαιότερα πρώτα',
+        admin_showing_range: 'Εμφάνιση {from}–{to} από {total}',
+        admin_per_page: 'ανά σελίδα',
+        admin_page_of: 'Σελίδα {page} από {total}',
+        admin_first_page: 'Πρώτη σελίδα',
+        admin_prev_page: 'Προηγούμενη σελίδα',
+        admin_next_page: 'Επόμενη σελίδα',
+        admin_last_page: 'Τελευταία σελίδα',
 
         // Admin User Detail
         admin_back_to_users: 'Επιστροφή στους Χρήστες',
@@ -2232,6 +2241,15 @@ export const translations = {
         admin_no_errors_found: 'No matching errors found',
         admin_no_errors_desc: 'All systems operational. Errors reported by users or runtime handlers will appear here in real time.',
         admin_copy_stack: 'Copy Stack',
+        admin_sort_newest: 'Newest first',
+        admin_sort_oldest: 'Oldest first',
+        admin_showing_range: 'Showing {from}–{to} of {total}',
+        admin_per_page: 'per page',
+        admin_page_of: 'Page {page} of {total}',
+        admin_first_page: 'First page',
+        admin_prev_page: 'Previous page',
+        admin_next_page: 'Next page',
+        admin_last_page: 'Last page',
 
         // Admin User Detail
         admin_back_to_users: 'Back to Users',

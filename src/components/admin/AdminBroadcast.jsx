@@ -1,5 +1,5 @@
 import React from 'react';
-import { Send, Radio, AlertTriangle } from 'lucide-react';
+import { Send, AlertTriangle } from 'lucide-react';
 
 const resolveTranslation = (translateFn, key, fallback, params) => {
     if (typeof translateFn === 'function') {
@@ -36,62 +36,57 @@ const AdminBroadcast = ({
 
     return (
         <div className="space-y-5 animate-fade-in max-w-4xl mx-auto">
-            <div className="bg-white dark:bg-surface-dark2 rounded-2xl border border-gray-200 dark:border-white/10 p-5 sm:p-6 shadow-xs space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100 dark:border-white/[0.06]">
-                    <div className="flex items-center gap-3">
-                        <Radio size={22} className="text-gray-900 dark:text-white shrink-0" strokeWidth={2.2} />
-                        <div>
-                            <h3 className="text-base font-extrabold text-gray-900 dark:text-white leading-tight">
-                                {t('admin_broadcast_title', 'Global System Broadcast')}
-                            </h3>
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                                {t('admin_broadcast_subtitle', 'Send in-app announcements and real-time push notifications to user devices')}
-                            </p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/60 dark:border-emerald-500/20 text-xs font-bold text-emerald-700 dark:text-emerald-400 shrink-0">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                        <span>{t('admin_broadcast_ready', 'Live Pipeline Ready')}</span>
-                    </div>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                    <h3 className="text-xl sm:text-2xl font-extrabold text-gray-950 dark:text-white tracking-tight">
+                        {t('admin_broadcast_title', 'Global System Broadcast')}
+                    </h3>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                        {t('admin_broadcast_subtitle', 'Send in-app announcements and real-time push notifications to user devices')}
+                    </p>
                 </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-100 dark:border-white/[0.06]">
-                        <span className="block text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-                            {t('admin_push_users_label', 'Push Users')}
-                        </span>
-                        <span className="block text-sm font-extrabold text-gray-900 dark:text-white mt-1 tabular-nums">
-                            {pushStats ? pushStats.totalUsers : '—'}
-                        </span>
-                    </div>
-                    <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-100 dark:border-white/[0.06]">
-                        <span className="block text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-                            {t('admin_push_total_devices', 'Active Devices')}
-                        </span>
-                        <span className="block text-sm font-extrabold text-gray-900 dark:text-white mt-1 tabular-nums">
-                            {pushStats ? pushStats.totalDevices : '—'}
-                        </span>
-                    </div>
-                    <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-100 dark:border-white/[0.06]">
-                        <span className="block text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
-                            Android (FCM)
-                        </span>
-                        <span className="block text-sm font-extrabold text-emerald-700 dark:text-emerald-300 mt-1 tabular-nums">
-                            {pushStats ? pushStats.androidDevices : '—'}
-                        </span>
-                    </div>
-                    <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-100 dark:border-white/[0.06]">
-                        <span className="block text-[11px] font-bold text-blue-500 dark:text-blue-400 uppercase tracking-widest">
-                            Web / PWA
-                        </span>
-                        <span className="block text-sm font-extrabold text-blue-600 dark:text-blue-400 mt-1 tabular-nums">
-                            {pushStats ? pushStats.webDevices : '—'}
-                        </span>
-                    </div>
+                <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 shrink-0">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                    <span>{t('admin_broadcast_ready', 'Live Pipeline Ready')}</span>
                 </div>
             </div>
 
-            <div className="bg-white dark:bg-surface-dark2 rounded-2xl border border-gray-200 dark:border-white/10 p-5 sm:p-6 shadow-xs space-y-5">
+            <div className="bg-white dark:bg-surface-dark2 rounded-xl border border-gray-200 dark:border-white/10 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-gray-200 dark:divide-white/10">
+                <div className="p-4">
+                    <span className="block text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+                        {t('admin_push_users_label', 'Push Users')}
+                    </span>
+                    <span className="block text-xl font-extrabold text-gray-950 dark:text-white mt-1 tabular-nums">
+                        {pushStats ? pushStats.totalUsers : '—'}
+                    </span>
+                </div>
+                <div className="p-4">
+                    <span className="block text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+                        {t('admin_push_total_devices', 'Active Devices')}
+                    </span>
+                    <span className="block text-xl font-extrabold text-gray-950 dark:text-white mt-1 tabular-nums">
+                        {pushStats ? pushStats.totalDevices : '—'}
+                    </span>
+                </div>
+                <div className="p-4">
+                    <span className="block text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
+                        Android (FCM)
+                    </span>
+                    <span className="block text-xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-1 tabular-nums">
+                        {pushStats ? pushStats.androidDevices : '—'}
+                    </span>
+                </div>
+                <div className="p-4">
+                    <span className="block text-[11px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-widest">
+                        Web / PWA
+                    </span>
+                    <span className="block text-xl font-extrabold text-sky-600 dark:text-sky-400 mt-1 tabular-nums">
+                        {pushStats ? pushStats.webDevices : '—'}
+                    </span>
+                </div>
+            </div>
+
+            <div className="bg-white dark:bg-surface-dark2 rounded-xl border border-gray-200 dark:border-white/10 p-5 sm:p-6 space-y-5">
                 <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-gray-100 dark:bg-white/[0.05] border border-gray-200/70 dark:border-white/10 w-fit">
                     {modes.map((m) => (
                         <button

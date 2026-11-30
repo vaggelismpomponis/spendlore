@@ -42,70 +42,63 @@ const AdminUpdates = ({
     return (
         <div className="space-y-5 animate-fade-in">
 
-            {/* ─────── Executive Updates Hub Header ─────── */}
-            <div className="bg-white dark:bg-surface-dark2 rounded-2xl border border-gray-200 dark:border-white/10 p-5 sm:p-6 shadow-xs space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100 dark:border-white/[0.06]">
-                    <div className="flex items-center gap-3">
-                        <RefreshCw size={22} className="text-gray-900 dark:text-white shrink-0" strokeWidth={2.2} />
-                        <div>
-                            <h3 className="text-base font-extrabold text-gray-900 dark:text-white leading-tight">
-                                {t('admin_updates_title', 'Application Release Updates')}
-                            </h3>
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                                {t('admin_updates_subtitle', "In-app 'What's New' changelog entries, version notices, and feature releases")}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-2.5 shrink-0">
-                        <button
-                            type="button"
-                            onClick={() => setShowUpdateModal(true)}
-                            className="px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-black dark:bg-white dark:hover:bg-gray-100 text-white dark:text-gray-900 font-bold text-xs flex items-center gap-2 active:scale-95 transition-all shadow-xs"
-                        >
-                            <Plus size={14} />
-                            <span>{t('admin_create_update', 'Publish New Update')}</span>
-                        </button>
-                    </div>
+            {/* ─────── Compact Executive Header ─────── */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                    <h3 className="text-xl sm:text-2xl font-extrabold text-gray-950 dark:text-white tracking-tight">
+                        {t('admin_updates_title', 'Application Release Updates')}
+                    </h3>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                        {t('admin_updates_subtitle', "In-app 'What's New' changelog entries, version notices, and feature releases")}
+                    </p>
                 </div>
 
-                {/* Status Chips Row */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-100 dark:border-white/[0.06]">
-                        <span className="block text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-                            {t('admin_total_releases', 'Total Releases')}
-                        </span>
-                        <span className="block text-xl font-extrabold text-gray-900 dark:text-white mt-1">
-                            {updates.length}
-                        </span>
-                    </div>
+                <button
+                    type="button"
+                    onClick={() => setShowUpdateModal(true)}
+                    className="px-3.5 py-2 rounded-lg bg-gray-950 hover:bg-black dark:bg-white dark:hover:bg-gray-100 text-white dark:text-gray-950 font-bold text-xs inline-flex items-center gap-2 active:scale-95 transition-all w-fit shrink-0"
+                >
+                    <Plus size={14} />
+                    <span>{t('admin_create_update', 'Publish New Update')}</span>
+                </button>
+            </div>
 
-                    <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-100 dark:border-white/[0.06]">
-                        <span className="block text-[11px] font-bold text-gray-600 dark:text-gray-300 uppercase tracking-widest">
-                            {t('admin_latest_version', 'Latest Version')}
-                        </span>
-                        <span className="block text-xl font-extrabold text-gray-900 dark:text-white mt-1">
-                            {latestVersion ? `v${latestVersion}` : t('admin_none', 'None')}
-                        </span>
-                    </div>
+            {/* ─────── Unified 4-Column Hairline KPI Strip ─────── */}
+            <div className="bg-white dark:bg-surface-dark2 rounded-xl border border-gray-200 dark:border-white/10 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-gray-200 dark:divide-white/10">
+                <div className="p-4">
+                    <span className="block text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+                        {t('admin_total_releases', 'Total Releases')}
+                    </span>
+                    <span className="block text-xl font-extrabold text-gray-950 dark:text-white mt-1 tabular-nums">
+                        {updates.length}
+                    </span>
+                </div>
 
-                    <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-100 dark:border-white/[0.06]">
-                        <span className="block text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
-                            {t('admin_feature_bullets', 'Feature Bullet Points')}
-                        </span>
-                        <span className="block text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">
-                            {totalFeatures}
-                        </span>
-                    </div>
+                <div className="p-4">
+                    <span className="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
+                        {t('admin_latest_version', 'Latest Version')}
+                    </span>
+                    <span className="block text-xl font-extrabold text-gray-950 dark:text-white mt-1 tabular-nums">
+                        {latestVersion ? `v${latestVersion}` : t('admin_none', 'None')}
+                    </span>
+                </div>
 
-                    <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-100 dark:border-white/[0.06]">
-                        <span className="block text-[11px] font-bold text-gray-600 dark:text-gray-300 uppercase tracking-widest">
-                            {t('admin_client_delivery', 'Client Delivery')}
-                        </span>
-                        <div className="flex items-center gap-1.5 mt-1 text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                            <span>{t('admin_active_in_app', 'Active In-App')}</span>
-                        </div>
+                <div className="p-4">
+                    <span className="block text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
+                        {t('admin_feature_bullets', 'Feature Bullet Points')}
+                    </span>
+                    <span className="block text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
+                        {totalFeatures}
+                    </span>
+                </div>
+
+                <div className="p-4">
+                    <span className="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
+                        {t('admin_client_delivery', 'Client Delivery')}
+                    </span>
+                    <div className="flex items-center gap-1.5 mt-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                        <span>{t('admin_active_in_app', 'Active In-App')}</span>
                     </div>
                 </div>
             </div>

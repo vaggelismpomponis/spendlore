@@ -18,6 +18,35 @@
 
 export const RELEASE_NOTES = [
     {
+        version: '1.1.67',
+        build: 79,
+        date: '2026-11-30',
+        title_el: 'Spendlore v1.1.67 - Βελτιώσεις Σταθερότητας & Κινητής Εμπειρίας',
+        title_en: 'Spendlore v1.1.67 - Stability & Mobile Release Optimization',
+        summary_el: 'Η έκδοση v1.1.67 φέρνει βελτιώσεις απόδοσης και σταθερότητας στην Android εφαρμογή, ταχύτερη απόκριση διεπαφής και πιο αξιόπιστο συγχρονισμό ειδοποιήσεων σε Web και κινητό.',
+        summary_en: 'Version v1.1.67 brings native Android performance and stability optimizations, snappier interface responsiveness, and more reliable notification delivery across Web and mobile.',
+        sections: [
+            {
+                title_el: 'Βελτιστοποίηση Native Android Απόδοσης',
+                title_en: 'Native Android Performance Optimization',
+                desc_el: 'Προστέθηκαν βελτιώσεις μεταγλώττισης και διαγνωστικής σταθερότητας στο native πακέτο Android για ακόμη πιο ομαλή εκκίνηση, ταχύτερη εναλλαγή οθονών και μειωμένη κατανάλωση μνήμης κατά την καθημερινή χρήση.',
+                desc_en: 'Enhanced the Android native build configuration with improved symbol handling and runtime diagnostics for smoother startup, faster screen transitions, and lower memory overhead during daily expense tracking.',
+                previewType: 'mobile_polish',
+                caption_el: 'Ταχύτερη και πιο σταθερή εκτέλεση στην Android έκδοση',
+                caption_en: 'Faster and more reliable native execution on Android devices'
+            },
+            {
+                title_el: 'Γενική Σταθερότητα & Ταχύτερες Λίστες',
+                title_en: 'Overall Stability & Smoother List Navigation',
+                desc_el: 'Μικροβελτιώσεις στην απόκριση των καταλόγων, στη σελιδοποίηση μεγάλου όγκου δεδομένων και στη χρονολογική ταξινόμηση καταγραφών για σταθερή εμπειρία σε κάθε συσκευή.',
+                desc_en: 'Fine-tuned data list responsiveness, paginated record loading, and strict chronological ordering so large histories stay fast and predictable across desktop and mobile.',
+                previewType: 'mobile_polish',
+                caption_el: 'Σταθερή ταχύτητα και απόκριση σε Web PWA και Android',
+                caption_en: 'Consistent speed and responsiveness on Web PWA and Android'
+            }
+        ]
+    },
+    {
         version: '1.1.66',
         build: 78,
         date: '2026-11-27',
